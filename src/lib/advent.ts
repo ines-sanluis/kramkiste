@@ -195,14 +195,12 @@ export const DOORS: Door[] = [
   },
   {
     date: "2026-12-14",
-    kind: "memory",
-    title: "Die Fahrradnacht",
+    kind: "activity",
+    title: "Heute: Theaterabend 🎭",
     text: [
-      "Me lo paso tan bien descubriendo bares cutres contigo! A veces son la excusa perfecta para pasar tiempo hablando, otras para demostrar mis pésimas habilidades con los dardos, y otras para acabar conociendo a gente random y pasándonoslo genial.",
-      "Una de las noches que recuerdo con especial cariño fue la del Musikquiz con Kate. Al terminar, acabamos en el Kleine Kneipe Vaia, donde habías conocido a una chica que trabajaba en el Wiesn. Después de un par de cervezas, a la hora de volver a casa, se nos ocurrió la brillante idea de coger una sola bici para las dos. ¿Porque yo tenía la mano rota? ¿O simplemente porque nos pareció divertido? Ya ni me acuerdo jajaja. El caso es que acabaste llevándome tú.",
-      "No sé qué tuvo esa noche que me gustó tanto. Supongo que fue la magia de no tener ningún plan especial y hacer un poco el tonto juntas. Y es que me encanta cómo contigo cualquier noche cualquiera puede acabar convirtiéndose en un recuerdo al que volver <3",
+      "Hola, mi amor! Hoy teatro juntas?",
+      "Te invito a ver The truest True Crime en los Kammerspiele a las 19:30h <3",
     ].join("\n\n"),
-    memoryWhen: "2026, noches de Boazn",
   },
   {
     date: "2026-12-15",
@@ -214,7 +212,7 @@ export const DOORS: Door[] = [
     date: "2026-12-16",
     kind: "note",
     title: "Danke",
-    text: "Gracias por tratarme tan bien, por intentar entenderme siempre, por esforzarte tanto en hacerme feliz (¡y hacerlo tan bien!) y por todas y cada una de las maneras en las que me demuestras tu amor. Me parece simplemente maravilloso poder sentirme tan querida y descubrir contigo que el amor puede ser tan bonito, tan empático y tan lleno de cariño. Te aprecio tanto!",
+    text: "Gracias por tratarme tan bien, por intentar entenderme siempre, por esforzarte tanto en hacerme feliz (¡y hacerlo tan bien!) y por todas y cada una de las maneras en las que me demuestras tu amor. Me parece simplemente maravilloso poder sentirme tan querida y descubrir contigo que el amor puede ser tan bonito, tan empático y tan lleno de cariño. Te aprecio tanto! Nos vemos hoy? :)",
   },
   {
     date: "2026-12-17",
@@ -370,9 +368,14 @@ export const DOORS: Door[] = [
   },
   {
     date: "2027-01-04",
-    kind: "note",
-    title: "Was ich an dir mag",
-    text: "Me gustan tus ojitos pequeños por la mañana. La curiosidad con la que te informas sobre el mundo. Lo rápido que conectas con cualquier persona random en un bar. Lo fácil que es ser uno mismo cerca de ti. Me gustan tus abrazos de la nada y tu forma de arreglarme los calcetines. La ilusión con la que te paras a oler las flores por las calle y todas las cosas que me enseñas. Me gusta la manera que tienes de hablar! Me gusta lo paciente y lo cariñosa que eres, lo generosa, lo atenta… lo increíble que eres <3  Me gusta todo de ti!!",
+    kind: "memory",
+    title: "Die Fahrradnacht",
+    text: [
+      "Me lo paso tan bien descubriendo bares cutres contigo! A veces son la excusa perfecta para pasar tiempo hablando, otras para demostrar mis pésimas habilidades con los dardos, y otras para acabar conociendo a gente random y pasándonoslo genial.",
+      "Una de las noches que recuerdo con especial cariño fue la del Musikquiz con Kate. Al terminar, acabamos en el Kleine Kneipe Vaia, donde habías conocido a una chica que trabajaba en el Wiesn. Después de un par de cervezas, a la hora de volver a casa, se nos ocurrió la brillante idea de coger una sola bici para las dos. ¿Porque yo tenía la mano rota? ¿O simplemente porque nos pareció divertido? Ya ni me acuerdo jajaja. El caso es que acabaste llevándome tú.",
+      "No sé qué tuvo esa noche que me gustó tanto. Supongo que fue la magia de no tener ningún plan especial y hacer un poco el tonto juntas. Y es que me encanta cómo contigo cualquier noche cualquiera puede acabar convirtiéndose en un recuerdo al que volver <3",
+    ].join("\n\n"),
+    memoryWhen: "2026, noches de Boazn",
   },
   {
     date: "2027-01-05",
@@ -380,7 +383,12 @@ export const DOORS: Door[] = [
     title: "Mein Brief an die Heiligen Drei Könige",
     text: [
       "Este año les he escrito una carta a los Reyes Magos 👑 y les pido:",
-      "– más tiempo contigo\n– TODO: algo gracioso",
+      "– Más tiempo contigo",
+      "– Aprender a jugar a los dardos sin hacer el ridículo",
+      "- Una barriga que me permita terminar todos nuestros boazn",
+      "– Que el alemán entre mágicamente en mi cerebro mientras duermo",
+      "– Una cantidad absolutamente indecente de mimos",
+      "Creo que me he portado bastante bien este año, así que a ver si hay suerte ;)",
     ].join("\n\n"),
   },
   {
