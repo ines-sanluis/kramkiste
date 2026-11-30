@@ -8,11 +8,14 @@ import { daysBetween } from "@/lib/munichDate";
 
 import { createElf, ELF_LINES, isToasting } from "./elf";
 import {
+  candlesLit,
   COUNTDOWN_FROM,
   countdownText,
+  createAdventWreath,
   createChimneySmoke,
   createCountdownSign,
   createShootingStar,
+  WREATH_UNTIL,
 } from "./extras";
 import { createGift, createSparkles, type Gift } from "./gift";
 import { createConfetti, createGiantGift } from "./intro";
@@ -134,6 +137,8 @@ type DoorObject = {
   /** Frame + door; hidden and popped in for the 24th twist. */
   pop: THREE.Group;
   popAt: number;
+  /** When a fake door started vanishing (early-return surprise), or -1. */
+  goneAt: number;
   gift: Gift | null;
   giftStart: number;
   giftFlight: { from: THREE.Vector3; out: THREE.Vector3; rotY: number } | null;
@@ -306,6 +311,7 @@ export default function Calendar3D({
   today,
   clock = null,
   returnDate,
+  surpriseDate,
   cardOpen = false,
   storageKey,
 }: {
@@ -321,8 +327,10 @@ export default function Calendar3D({
   today: string;
   /** "HH:MM" to pretend it's that time of day (testing); null = real clock. */
   clock?: string | null;
-  /** "YYYY-MM-DD": the day you're back (for the countdown sign). */
+  /** "YYYY-MM-DD": the day she thinks you're back (for the countdown sign). */
   returnDate: string;
+  /** "YYYY-MM-DD": the day you're really back; opening it makes the fake doors vanish. */
+  surpriseDate: string;
   /** Is a door's card showing? (New fairy lights wait until it's closed.) */
   cardOpen?: boolean;
   /** Where this browser remembers things (intro seen, 24th twist seen). */
@@ -398,7 +406,7 @@ export default function Calendar3D({
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 120);
     const visitorKinds = visitorsFor(today);
     const hasGroundVisitor = visitorKinds.some((v) => VISITOR_SPOT[v] === "ground");
-    const hasSanta = visitorKinds.includes("santa");
+    const hasSanta = visitorKinds.includes("santa") || visitorKinds.includes("christkind"); // tall roof visitor
     // New Year's Eve party, which goes on until 8 in the morning on the 1st;
     // after that the elf is very much the morning after
     const newYearMorning = today === SPECIAL_DAYS.newYear && munichMinutes(clock) < 8 * 60;
@@ -471,6 +479,7 @@ export default function Calendar3D({
     );
     let sideWall: THREE.Mesh | null = null;
     let plainSide: THREE.Mesh | null = null;
+    let sideWallAfter: THREE.Mesh | null = null;
     const coreW = HOUSE_W - (hasSide ? NICHE_DEPTH : 0);
     const coreD = HOUSE_D - NICHE_DEPTH;
     const core = new THREE.Mesh(track(new THREE.BoxGeometry(coreW, WALL_H, coreD)), wallMat);
@@ -498,6 +507,17 @@ export default function Calendar3D({
       plainSide.position.x = HOUSE_W / 2 + 0.002;
       plainSide.rotation.y = Math.PI / 2;
       house.add(plainSide);
+      // after the early-return surprise: the same wall, minus the fake doors' holes
+      if (bonusSlots.some((sl) => sl.view.fake)) {
+        sideWallAfter = new THREE.Mesh(
+          track(wallWithHoles(HOUSE_D, bonusSlots.filter((sl) => !sl.view.fake))),
+          wallMat,
+        );
+        sideWallAfter.position.x = HOUSE_W / 2;
+        sideWallAfter.rotation.y = Math.PI / 2;
+        sideWallAfter.visible = false;
+        house.add(sideWallAfter);
+      }
       const backStrip = new THREE.Mesh(stripGeo, wallMatBack);
       backStrip.position.set(HOUSE_W / 2 - NICHE_DEPTH / 2, WALL_H / 2, -HOUSE_D / 2);
       backStrip.rotation.y = Math.PI;
@@ -627,6 +647,9 @@ export default function Calendar3D({
     // (or, if door 24 was already open when the page loaded, plays right away)
     let eveOpenedAtLoad = openedRef.current.has("2026-12-24");
     let eveCardSeen = false;
+    // same for the early-return surprise: after her card for that day is closed
+    let backOpenedAtLoad = openedRef.current.has(surpriseDate);
+    let backCardSeen = false;
 
     // snowy ground
     const groundMat = track(new THREE.MeshStandardMaterial({ color: COLORS.ground, roughness: 1 }));
@@ -749,6 +772,7 @@ export default function Calendar3D({
         shakeStart: -1,
         pop,
         popAt: -1,
+        goneAt: -1,
         gift,
         giftStart: -1,
         giftFlight: null,
@@ -787,6 +811,21 @@ export default function Calendar3D({
     } else if (plainSide) {
       plainSide.visible = false;
     }
+    // ── The early-return surprise: the fake doors vanish once the surprise
+    // day's door has been opened (and its card closed) ──────────────────
+    const backKey = `${storageKey}:back`;
+    const fakeDoorObjects = doorObjects.filter((d) => d.view.fake);
+    let backState: "off" | "pending" | "running" | "done" =
+      fakeDoorObjects.length === 0 ? "off" : readFlag(backKey) ? "done" : "pending";
+    let backStart = -1;
+    const hideFakes = () => {
+      for (const d of fakeDoorObjects) d.pop.visible = false;
+      if (sideWallAfter && twistState === "done") {
+        sideWall!.visible = false;
+        sideWallAfter.visible = true;
+      }
+    };
+    if (backState === "done") hideFakes();
     // From the 26th the house starts turned towards the extra doors; on the
     // 25th it starts at the front, with a hint to turn it.
     const startTurned = twistState === "done" && today > "2026-12-25";
@@ -808,12 +847,61 @@ export default function Calendar3D({
     const countdownActive = today >= COUNTDOWN_FROM && today <= returnDate;
     const daysLeft = daysBetween(today, returnDate);
     const sign = countdownActive ? createCountdownSign(countdownText(daysLeft), 2.2, anisotropy) : null;
+    // after the surprise the sign says so instead
+    const signBack =
+      countdownActive && (backState !== "off" || today > surpriseDate)
+        ? createCountdownSign("Ich bin schon da!", 2.2, anisotropy)
+        : null;
+    // the Adventskranz in the snow in front of the house, until Christmas Eve
+    const wreath = today <= WREATH_UNTIL ? createAdventWreath(candlesLit(today)) : null;
+    // ...on a little round wooden table next to the elf
+    if (wreath) {
+      const table = new THREE.Group();
+      table.position.set(ELF_POS.x + 0.8, 0, ELF_POS.z + 0.55);
+      const wood = track(new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: 0.7 }));
+      const cloth = track(new THREE.MeshStandardMaterial({ color: 0xb3262d, roughness: 0.9 }));
+      const top = new THREE.Mesh(track(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 28)), wood);
+      top.position.y = 0.62;
+      table.add(top);
+      const runner = new THREE.Mesh(track(new THREE.CylinderGeometry(0.42, 0.42, 0.012, 28)), cloth);
+      runner.position.y = 0.656;
+      table.add(runner);
+      const leg = new THREE.Mesh(track(new THREE.CylinderGeometry(0.05, 0.06, 0.6, 12)), wood);
+      leg.position.y = 0.31;
+      table.add(leg);
+      const foot = new THREE.Mesh(track(new THREE.CylinderGeometry(0.22, 0.26, 0.04, 20)), wood);
+      foot.position.y = 0.02;
+      table.add(foot);
+      // a little snow on the table edge
+      const snowCap = new THREE.Mesh(
+        track(new THREE.TorusGeometry(0.49, 0.025, 6, 28)),
+        track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 })),
+      );
+      snowCap.rotation.x = Math.PI / 2;
+      snowCap.position.y = 0.655;
+      table.add(snowCap);
+      wreath.group.position.y = 0.66;
+      wreath.group.scale.setScalar(0.95);
+      table.add(wreath.group);
+      scene.add(table);
+    }
     if (sign) {
       // on the side wall, under where the extra doors are (or will be)
       sign.group.position.set(HOUSE_W / 2 + 0.1, 0.28, 0);
       sign.group.rotation.y = Math.PI / 2;
       house.add(sign.group);
     }
+    if (signBack) {
+      signBack.group.position.set(HOUSE_W / 2 + 0.1, 0.28, 0);
+      signBack.group.rotation.y = Math.PI / 2;
+      house.add(signBack.group);
+    }
+    const showBackSign = (on: boolean) => {
+      if (!signBack) return;
+      signBack.group.visible = on;
+      if (sign) sign.group.visible = !on;
+    };
+    showBackSign(backState === "done" || today > surpriseDate);
 
     // ── The elf, and today's visitors ──────────────────────────────────
     const elf = createElf(
@@ -843,6 +931,8 @@ export default function Calendar3D({
             ? ["¡Feliz Año Nuevo! 🥂", "Frohes neues Jahr!", "Die Party geht weiter! 💃", "Auf 2027! ✨"]
           : isGala
             ? ["Auf dich! 🥂", "Ich hab mich extra schick gemacht 🎩", "Gleich ist das Jahr vorbei… was für ein Jahr ✨"]
+            : countdownActive && (backState === "done" || today > surpriseDate)
+              ? ["Überraschung! Sie ist schon da! 🎉", ...ELF_LINES]
             : countdownActive
               ? [
                   daysLeft <= 0
@@ -951,7 +1041,12 @@ export default function Calendar3D({
       } else {
         // on the roof ridge, so it turns with the house
         const ridgeY = WALL_H + ROOF_H + 0.17;
-        if (kind === "santa") {
+        if (kind === "christkind") {
+          // floating over the roof, on the side away from the chimney
+          v.group.position.set(-0.85, ridgeY + 0.05, 0.45);
+          v.group.rotation.y = 0.15;
+          v.group.scale.setScalar(1.3);
+        } else if (kind === "santa") {
           v.group.position.set(-0.3, ridgeY - 0.05, 0.25);
           v.group.scale.setScalar(0.9);
         } else {
@@ -1477,6 +1572,66 @@ export default function Calendar3D({
         }
       }
 
+      // ── early return: the fake doors shake, then vanish ───────────────
+      if (backState === "pending" && twistState === "done" && (introState === "off" || introState === "done")) {
+        const backOpen = openedRef.current.has(surpriseDate);
+        if (backOpen && cardOpenRef.current) backCardSeen = true;
+        if (backOpen && (backOpenedAtLoad || backCardSeen) && !cardOpenRef.current) {
+          backOpenedAtLoad = false;
+          backState = "running";
+          backStart = time + 0.7;
+          drag = null;
+        }
+      }
+      if (backState === "running") {
+        const s = time - backStart;
+        if (s >= 0) {
+          targetYaw = -1.45; // turn to the side, where the fake doors are
+          introCue("back-whoosh", s, 0, () => sound.play("whoosh"));
+          // 1. they shake ("hm?")
+          for (const d of fakeDoorObjects) {
+            if (s >= 1.0 && s < 2.2) d.pop.rotation.z = Math.sin(s * 38) * 0.08 * Math.min((s - 1.0) / 0.3, 1);
+            else d.pop.rotation.z = 0;
+          }
+          introCue("back-knock", s, 1.0, () => sound.play("knock"));
+          // 2. poof, one after the other
+          fakeDoorObjects.forEach((d, i) => {
+            const at = 2.3 + i * 0.45;
+            if (s >= at && d.goneAt < 0) {
+              d.goneAt = time;
+              sound.play("pop");
+              d.pop.getWorldPosition(burstPoint);
+              sparkles.burst(burstPoint, 0.6);
+            }
+          });
+          // 3. the holes close, the sign changes, confetti
+          const closeAt = 2.3 + fakeDoorObjects.length * 0.45 + 0.35;
+          introCue("back-close", s, closeAt, () => {
+            hideFakes();
+            showBackSign(true);
+            sound.play("chime");
+            sound.play("jingle");
+            confetti.burst(new THREE.Vector3(0, 2.4, 0.6), new THREE.Vector3(1.6, 1.2, 1.6));
+          });
+          if (s >= closeAt + 0.8) {
+            backState = "done";
+            writeFlag(backKey);
+            window.dispatchEvent(new Event("advent-back")); // the header stops counting the fake doors
+            elf.hop(time);
+            bubbleAnchor = (out) => characters[0].c.headTop(out);
+            characters[0].lines = ["Überraschung! Sie ist schon da! 🎉", ...characters[0].lines];
+            lineIndex[0] = 0;
+            setElfLine("Überraschung! Sie ist schon da! 🎉");
+          }
+        }
+      }
+      for (const d of fakeDoorObjects) {
+        if (d.goneAt < 0) continue;
+        const k = Math.min((time - d.goneAt) / 0.35, 1);
+        d.pop.scale.setScalar(Math.max(0.001, 1 - k * k));
+        if (k >= 1) d.pop.visible = false;
+      }
+
       // ── the 24th: the side doors pop in ───────────────────────────────
       if (twistState === "pending" && (introState === "off" || introState === "done")) {
         const eveOpen = openedRef.current.has(EVE);
@@ -1647,6 +1802,7 @@ export default function Calendar3D({
       fireworks?.update(Math.min(rawDt, 0.1), reducedMotion);
       shootingStar.update(time);
       smoke.update(time);
+      wreath?.update(time, reducedMotion);
       sparkles.update(Math.min(rawDt, 0.25)); // real time, like the gift show
       confetti.update(Math.min(rawDt, 0.1));
       galaConfetti?.update(Math.min(rawDt, 0.1));
@@ -1692,6 +1848,8 @@ export default function Calendar3D({
       shootingStar.dispose();
       smoke.dispose();
       sign?.dispose();
+      signBack?.dispose();
+      wreath?.dispose();
       snow.dispose();
       sparkles.dispose();
       confetti.dispose();
@@ -1703,7 +1861,7 @@ export default function Calendar3D({
     };
     // The scene is built once per set of doors; opened/toast are read via refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doors, today, clock, returnDate]);
+  }, [doors, today, clock, returnDate, surpriseDate]);
 
   return (
     <div ref={skyRef} className="fixed inset-0 z-0">

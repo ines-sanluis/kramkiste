@@ -203,3 +203,117 @@ export function createChimneySmoke() {
     },
   };
 }
+
+// ── Adventskranz ────────────────────────────────────────────────────────
+// A fir wreath with four red candles in the snow in front of the house.
+// One more candle burns every Advent Sunday (29 Nov, 6, 13 and 20 Dec 2026).
+export const ADVENT_SUNDAYS = ["2026-11-29", "2026-12-06", "2026-12-13", "2026-12-20"];
+/** The wreath is out until Christmas Eve. */
+export const WREATH_UNTIL = "2026-12-24";
+
+export function candlesLit(today: string) {
+  return ADVENT_SUNDAYS.filter((d) => d <= today).length;
+}
+
+export function createAdventWreath(lit: number) {
+  const group = new THREE.Group();
+  const disposables: { dispose: () => void }[] = [];
+  const track = <T extends { dispose: () => void }>(x: T) => (disposables.push(x), x);
+  const R = 0.36;
+
+  // fir ring: a torus, roughened with lots of little needle tufts
+  const fir = track(new THREE.MeshStandardMaterial({ color: 0x2c5a34, roughness: 0.95 }));
+  const firDark = track(new THREE.MeshStandardMaterial({ color: 0x1f4528, roughness: 0.95 }));
+  const ring = new THREE.Mesh(track(new THREE.TorusGeometry(R, 0.1, 10, 36)), fir);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.08;
+  ring.scale.z = 0.75;
+  group.add(ring);
+  const tuftGeo = track(new THREE.ConeGeometry(0.035, 0.13, 5));
+  for (let i = 0; i < 70; i++) {
+    const a = (i / 70) * Math.PI * 2 + (i % 3) * 0.05;
+    const out = (i % 5) / 4 - 0.5;
+    const t = new THREE.Mesh(tuftGeo, i % 3 ? fir : firDark);
+    t.position.set(Math.cos(a) * (R + out * 0.14), 0.1 + ((i * 7) % 5) * 0.012, Math.sin(a) * (R + out * 0.14));
+    t.rotation.set(Math.PI / 2 - 0.4 + (i % 4) * 0.2, 0, -a + Math.PI / 2 + (i % 2 ? 0.5 : -0.5));
+    group.add(t);
+  }
+  // red berries and little pine cones
+  const berry = track(new THREE.MeshStandardMaterial({ color: 0xc8202a, roughness: 0.3 }));
+  const cone = track(new THREE.MeshStandardMaterial({ color: 0x7a4b26, roughness: 0.9 }));
+  const berryGeo = track(new THREE.SphereGeometry(0.026, 8, 6));
+  const coneGeo = track(new THREE.SphereGeometry(0.045, 8, 6));
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + 0.4;
+    const isCone = i % 3 === 0;
+    const m = new THREE.Mesh(isCone ? coneGeo : berryGeo, isCone ? cone : berry);
+    if (isCone) m.scale.set(0.8, 1.2, 0.8);
+    m.position.set(Math.cos(a) * (R + 0.08), 0.15, Math.sin(a) * (R + 0.08));
+    group.add(m);
+  }
+
+  // four candles with flames (the lit ones flicker and glow)
+  const wax = track(new THREE.MeshStandardMaterial({ color: 0xb8232a, roughness: 0.55 }));
+  const wick = track(new THREE.MeshBasicMaterial({ color: 0x222222 }));
+  const flameMat = track(new THREE.MeshBasicMaterial({ color: 0xffd36a }));
+  const glowC = document.createElement("canvas");
+  glowC.width = glowC.height = 64;
+  const gx = glowC.getContext("2d")!;
+  const grad = gx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, "rgba(255,220,140,0.9)");
+  grad.addColorStop(0.35, "rgba(255,170,60,0.35)");
+  grad.addColorStop(1, "rgba(255,150,40,0)");
+  gx.fillStyle = grad;
+  gx.fillRect(0, 0, 64, 64);
+  const glowTex = track(new THREE.CanvasTexture(glowC));
+  const candleGeo = track(new THREE.CylinderGeometry(0.05, 0.05, 0.26, 14));
+  const flameGeo = track(new THREE.SphereGeometry(0.028, 10, 8));
+  const flames: { flame: THREE.Mesh; glow: THREE.Sprite; phase: number }[] = [];
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const x = Math.cos(a) * R;
+    const z = Math.sin(a) * R;
+    const candle = new THREE.Mesh(candleGeo, wax);
+    candle.position.set(x, 0.27, z);
+    group.add(candle);
+    const w = new THREE.Mesh(track(new THREE.CylinderGeometry(0.006, 0.006, 0.04, 4)), wick);
+    w.position.set(x, 0.42, z);
+    group.add(w);
+    if (i < lit) {
+      const flame = new THREE.Mesh(flameGeo, flameMat);
+      flame.position.set(x, 0.47, z);
+      flame.scale.set(1, 1.9, 1);
+      group.add(flame);
+      const glow = new THREE.Sprite(
+        track(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })),
+      );
+      glow.position.set(x, 0.47, z);
+      glow.scale.setScalar(0.32);
+      group.add(glow);
+      flames.push({ flame, glow, phase: i * 1.7 });
+    }
+  }
+  const light = lit > 0 ? new THREE.PointLight(0xffb45a, 0.5 + lit * 0.25, 3, 2) : null;
+  if (light) {
+    light.position.set(0, 0.7, 0.2);
+    group.add(light);
+  }
+
+  return {
+    group,
+    update(time: number, reduced: boolean) {
+      let sum = 0;
+      for (const f of flames) {
+        const flick = reduced ? 1 : 0.85 + Math.sin(time * 13 + f.phase) * 0.08 + Math.sin(time * 23.7 + f.phase * 2) * 0.07;
+        sum += flick;
+        f.flame.scale.set(1, 1.9 * flick, 1);
+        f.flame.rotation.z = reduced ? 0 : Math.sin(time * 7 + f.phase) * 0.12;
+        f.glow.scale.setScalar(0.32 * flick);
+      }
+      if (light && flames.length) light.intensity = (0.5 + lit * 0.25) * (sum / flames.length);
+    },
+    dispose() {
+      for (const d of disposables) d.dispose();
+    },
+  };
+}

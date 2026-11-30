@@ -20,6 +20,8 @@ export type DoorView = {
   name: string;
   /** After the 24th: gold, part of the "until I'm back" extension. */
   bonus: boolean;
+  /** Only there to keep the early-return surprise; vanishes after it. */
+  fake: boolean;
   isToday: boolean;
   unlocked: boolean;
   daysLeft: number;
@@ -32,6 +34,7 @@ const KIND_ICON: Record<DoorKind, string> = {
   photo: "📸",
   song: "🎵",
   voice: "🎙️",
+  video: "🎬",
   poem: "📜",
   recipe: "🍲",
   voucher: "🎟️",
@@ -85,6 +88,7 @@ export function AdventCalendar({
   today,
   clock = null,
   returnDate,
+  surpriseDate,
   reset = false,
 }: {
   doors: DoorView[];
@@ -93,8 +97,10 @@ export function AdventCalendar({
   today: string;
   /** "HH:MM" to pretend it's that time of day (testing). */
   clock?: string | null;
-  /** "YYYY-MM-DD": the day you're back. */
+  /** "YYYY-MM-DD": the day she thinks you're back. */
   returnDate: string;
+  /** "YYYY-MM-DD": the day you're really back; once opened, the fake doors go. */
+  surpriseDate: string;
   /** Testing: forget opened doors, the intro and the 24th twist, then reload. */
   reset?: boolean;
 }) {
@@ -103,7 +109,8 @@ export function AdventCalendar({
   useEffect(() => {
     if (!reset) return;
     try {
-      for (const k of [storageKey, `${storageKey}:intro`, `${storageKey}:twist`]) window.localStorage.removeItem(k);
+      for (const k of [storageKey, `${storageKey}:intro`, `${storageKey}:twist`, `${storageKey}:back`])
+        window.localStorage.removeItem(k);
     } catch {
       // nothing to forget
     }
@@ -115,6 +122,20 @@ export function AdventCalendar({
   const [toast, setToast] = useState<{ date: string; text: string } | null>(null);
   // 3D house by default; falls back to the flat grid if WebGL isn't available.
   const [use3D, setUse3D] = useState(true);
+  // has the house already shown the early-return surprise?
+  const [backDone, setBackDone] = useState(false);
+  useEffect(() => {
+    const read = () => {
+      try {
+        setBackDone(window.localStorage.getItem(`${storageKey}:back`) === "1");
+      } catch {
+        // storage unavailable: keep counting them
+      }
+    };
+    read();
+    window.addEventListener("advent-back", read);
+    return () => window.removeEventListener("advent-back", read);
+  }, [storageKey]);
 
   useEffect(() => {
     if (!toast) return;
@@ -231,6 +252,11 @@ export function AdventCalendar({
   };
 
   const openedCount = doors.filter((d) => opened.has(d.date)).length;
+  // Once the surprise is out, the fake doors no longer count (or show). In 3D
+  // that's when the house has made them vanish; in the flat grid, as soon as
+  // the surprise door is open.
+  const fakesGone = use3D ? backDone : opened.has(surpriseDate);
+  const realDoors = fakesGone ? doors.filter((d) => !d.fake) : doors;
 
   return (
     <>
@@ -240,7 +266,7 @@ export function AdventCalendar({
           Adventskalender
         </h1>
         <p className="text-sm text-[#cfdccb]">
-          Jeden Tag ein Türchen. {openedCount > 0 && `${openedCount} von ${doors.length} geöffnet.`}
+          Jeden Tag ein Türchen. {openedCount > 0 && `${openedCount} von ${realDoors.length} geöffnet.`}
         </p>
       </header>
 
@@ -256,6 +282,7 @@ export function AdventCalendar({
           today={today}
           clock={clock}
           returnDate={returnDate}
+          surpriseDate={surpriseDate}
           cardOpen={active !== null}
           storageKey={storageKey}
         />
@@ -263,7 +290,7 @@ export function AdventCalendar({
 
       {/* The flat grid: shown if 3D isn't available, otherwise kept for
           screen readers and keyboard users. */}
-      <ul className={use3D ? "sr-only" : "grid grid-cols-4 gap-3"}>{doors.map(renderDoor)}</ul>
+      <ul className={use3D ? "sr-only" : "grid grid-cols-4 gap-3"}>{realDoors.map(renderDoor)}</ul>
 
       {active?.content && <DoorSheet door={active.content} label={active.label} onClose={() => setActive(null)} />}
     </>

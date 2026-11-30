@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
 
-import { ADVENT_START, DOORS, RETURN_DATE, type Door } from "@/lib/advent";
+import { ADVENT_START, DOORS, RETURN_DATE, SURPRISE_RETURN, type Door } from "@/lib/advent";
 import { daysBetween, fakeToday, isValidIsoDate, todayInMunich } from "@/lib/munichDate";
 import { AdventCalendar, type DoorView } from "./AdventCalendar";
 import styles from "./advent.module.css";
@@ -124,11 +124,12 @@ export default async function AdventPage({ searchParams }: { searchParams: Searc
       // spoken name, so "1" in December and "1" in January aren't confused
       name: door.date > CHRISTMAS_EVE ? dayName(door.date) : String(+door.date.slice(8, 10)),
       bonus: door.date > CHRISTMAS_EVE,
+      fake: Boolean(door.fake),
       isToday: door.date === today,
       unlocked,
       daysLeft: unlocked ? 0 : daysBetween(today, door.date),
-      // Only unlocked doors carry their content to the browser.
-      content: unlocked ? door : undefined,
+      // Only unlocked doors carry their content to the browser (fake doors never).
+      content: unlocked && !door.fake ? door : undefined,
     };
   };
 
@@ -143,6 +144,8 @@ export default async function AdventPage({ searchParams }: { searchParams: Searc
   const bonus =
     today >= CHRISTMAS_EVE
       ? DOORS.filter((d) => d.date > CHRISTMAS_EVE)
+          // the fake doors are gone for good once the surprise day is over
+          .filter((d) => !(d.fake && today > SURPRISE_RETURN))
           .sort((a, b) => a.date.localeCompare(b.date))
           .map(toView)
       : [];
@@ -150,7 +153,7 @@ export default async function AdventPage({ searchParams }: { searchParams: Searc
 
   return (
     <AdventShell>
-      <AdventCalendar doors={doors} storageKey={preview ? "advent-preview" : "advent"} today={today} clock={clock} returnDate={RETURN_DATE} reset={reset} />
+      <AdventCalendar doors={doors} storageKey={preview ? "advent-preview" : "advent"} today={today} clock={clock} returnDate={RETURN_DATE} surpriseDate={SURPRISE_RETURN} reset={reset} />
     </AdventShell>
   );
 }

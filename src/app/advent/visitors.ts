@@ -22,7 +22,7 @@ export type Character = {
   dispose: () => void;
 };
 
-export type VisitorKind = "snowman" | "reindeer" | "penguin" | "robin" | "santa" | "boots";
+export type VisitorKind = "snowman" | "reindeer" | "penguin" | "robin" | "santa" | "christkind" | "boots";
 
 export const VISITOR_SPOT: Record<VisitorKind, "ground" | "roof"> = {
   snowman: "ground",
@@ -31,6 +31,7 @@ export const VISITOR_SPOT: Record<VisitorKind, "ground" | "roof"> = {
   boots: "ground",
   robin: "roof",
   santa: "roof",
+  christkind: "roof",
 };
 
 // ── the schedule ────────────────────────────────────────────────────────
@@ -48,8 +49,8 @@ const VISITORS_BY_DAY: Record<string, VisitorKind[]> = {
   "2026-12-17": ["reindeer"],
   "2026-12-20": ["snowman", "robin"],
   "2026-12-22": ["penguin"],
-  "2026-12-24": ["santa", "reindeer"],
-  "2026-12-25": ["santa", "snowman"],
+  "2026-12-24": ["christkind", "reindeer"], // in Bayern the Christkind brings the presents
+  "2026-12-25": ["robin", "snowman"],
   "2026-12-27": ["penguin"],
   "2026-12-29": ["reindeer", "robin"],
   "2027-01-03": ["snowman"],
@@ -539,6 +540,128 @@ function createSanta(): Character {
   };
 }
 
+// ── the Christkind (24 December): floats over the roof, golden curls,
+// a crown, white-and-gold robe, little wings, holding a golden star ─────
+function createChristkind(): Character {
+  const k = kit();
+  const group = new THREE.Group();
+  const body = new THREE.Group();
+  group.add(body);
+  const robe = k.mat(0xfffaf0, { roughness: 0.6 });
+  const gold = k.mat(0xe9b83a, { metalness: 0.65, roughness: 0.3, emissive: 0x5a3a00, emissiveIntensity: 0.25 });
+  const hairMat = k.mat(0xf1c45c, { roughness: 0.65 });
+  const skin = k.mat(0xf8d6bd);
+  const wingMat = k.mat(0xffffff, {
+    roughness: 0.4,
+    transparent: true,
+    opacity: 0.85,
+    side: THREE.DoubleSide,
+    emissive: 0xfff2cc,
+    emissiveIntensity: 0.25,
+  });
+
+  // long robe, flaring out at the hem, with gold trim and a gold sash
+  k.mesh(body, k.geo(new THREE.CylinderGeometry(0.17, 0.36, 0.85, 24, 1, true)), robe, [0, 0.45, 0]);
+  k.mesh(body, k.geo(new THREE.CircleGeometry(0.36, 24)), robe, [0, 0.03, 0], [Math.PI / 2, 0, 0]);
+  k.mesh(body, k.geo(new THREE.TorusGeometry(0.355, 0.03, 8, 30)), gold, [0, 0.04, 0], [Math.PI / 2, 0, 0]);
+  k.mesh(body, k.geo(new THREE.TorusGeometry(0.215, 0.028, 8, 26)), gold, [0, 0.66, 0], [Math.PI / 2, 0, 0]);
+  k.mesh(body, k.geo(new THREE.SphereGeometry(0.19, 18, 12)), robe, [0, 0.86, 0], [0, 0, 0], [1, 0.75, 1]);
+  // arms, hands together in front holding a little star
+  const armGeo = k.geo(new THREE.CapsuleGeometry(0.06, 0.24, 6, 10));
+  for (const sx of [-1, 1]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(sx * 0.18, 0.84, 0.02);
+    k.mesh(pivot, armGeo, robe, [0, -0.16, 0]);
+    k.mesh(pivot, k.geo(new THREE.SphereGeometry(0.05, 10, 8)), skin, [0, -0.32, 0]);
+    pivot.rotation.set(-1.05, 0, sx * 0.55);
+    body.add(pivot);
+  }
+  const starShape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
+    const r = i % 2 ? 0.045 : 0.11;
+    if (i === 0) starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  const star = k.mesh(
+    body,
+    k.geo(new THREE.ExtrudeGeometry(starShape, { depth: 0.03, bevelEnabled: false })),
+    k.mat(0xffd34d, { metalness: 0.5, roughness: 0.25, emissive: 0xffb300, emissiveIntensity: 0.7 }),
+    [0, 0.68, 0.36],
+  );
+
+  // head: face, rosy cheeks, long golden curls, crown
+  const head = new THREE.Group();
+  head.position.y = 1.18;
+  body.add(head);
+  k.mesh(head, k.geo(new THREE.SphereGeometry(0.22, 24, 18)), skin, [0, 0, 0]);
+  const eyeList = eyes(k, head, 0.22, 0.32, 0.12);
+  const cheek = k.mat(0xf29a9a, { transparent: true, opacity: 0.7 });
+  for (const sx of [-1, 1]) k.mesh(head, k.geo(new THREE.SphereGeometry(0.04, 10, 8)), cheek, [sx * 0.13, -0.04, 0.17], [0, 0, 0], [1, 0.6, 0.4]);
+  k.mesh(head, k.geo(new THREE.TorusGeometry(0.04, 0.012, 6, 12, Math.PI)), k.mat(0xb5524a), [0, -0.08, 0.205], [0, 0, Math.PI]);
+  k.mesh(head, k.geo(new THREE.SphereGeometry(0.235, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.5)), hairMat, [0, 0.02, -0.02], [-0.3, 0, 0]);
+  const curlGeo = k.geo(new THREE.SphereGeometry(0.085, 12, 10));
+  for (let i = 0; i < 14; i++) {
+    const side = i % 2 ? 1 : -1;
+    const row = Math.floor(i / 2);
+    const a = side * (0.95 + (row % 3) * 0.35);
+    k.mesh(head, curlGeo, hairMat, [Math.sin(a) * 0.2, -0.04 - row * 0.075, Math.cos(a) * 0.2 - 0.08]);
+  }
+  const crown = new THREE.Group();
+  crown.position.y = 0.2;
+  crown.rotation.x = -0.15;
+  head.add(crown);
+  k.mesh(crown, k.geo(new THREE.CylinderGeometry(0.15, 0.16, 0.07, 22, 1, true)), gold, [0, 0, 0]);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    k.mesh(crown, k.geo(new THREE.ConeGeometry(0.03, 0.09, 8)), gold, [Math.sin(a) * 0.15, 0.075, Math.cos(a) * 0.15]);
+  }
+  k.mesh(crown, k.geo(new THREE.SphereGeometry(0.025, 8, 6)), k.mat(0xd8343a, { roughness: 0.2 }), [0, 0.0, 0.16]);
+
+  // wings
+  const wingShape = new THREE.Shape();
+  wingShape.moveTo(0, 0);
+  wingShape.bezierCurveTo(0.15, 0.35, 0.45, 0.45, 0.6, 0.32);
+  wingShape.bezierCurveTo(0.5, 0.2, 0.52, 0.08, 0.42, 0.0);
+  wingShape.bezierCurveTo(0.34, -0.1, 0.22, -0.18, 0, -0.1);
+  const wingGeo = k.geo(new THREE.ShapeGeometry(wingShape, 16));
+  const wings: THREE.Group[] = [];
+  for (const sx of [-1, 1]) {
+    const w = new THREE.Group();
+    w.position.set(sx * 0.06, 0.82, -0.17);
+    const m = k.mesh(w, wingGeo, wingMat, [0, 0, 0]);
+    m.scale.set(sx, 1, 1);
+    body.add(w);
+    wings.push(w);
+  }
+
+  const h = hopper();
+  const blink = blinker();
+  return {
+    group,
+    lines: [
+      "Frohe Weihnachten! ✨",
+      "In Bayern bringt das Christkind die Geschenke 🎁",
+      "Psst… ich hab heute noch viele Häuser vor mir ✨",
+    ],
+    update(time, reduced) {
+      if (reduced) return;
+      const hp = h.amount(time);
+      body.position.y = Math.sin(time * 1.6) * 0.08 + hp * 0.3; // hovering
+      body.rotation.z = Math.sin(time * 0.8) * 0.04;
+      wings.forEach((w, i) => {
+        w.rotation.y = (i ? -1 : 1) * (0.5 + Math.sin(time * 4.2) * 0.35 + hp * 0.5);
+      });
+      star.rotation.y = Math.sin(time * 1.3) * 0.5;
+      head.rotation.z = Math.sin(time * 0.9) * 0.06;
+      blink(time, eyeList);
+    },
+    hop: h.hop,
+    headTop: (out) => head.localToWorld(out.set(0, 0.48, 0)),
+    dispose: k.dispose,
+  };
+}
+
 // ── Nikolaus boots (6 December), filled with treats ─────────────────────
 function createBoots(): Character {
   const k = kit();
@@ -605,6 +728,8 @@ export function createVisitor(kind: VisitorKind): Character {
       return createRobin();
     case "santa":
       return createSanta();
+    case "christkind":
+      return createChristkind();
     case "boots":
       return createBoots();
   }

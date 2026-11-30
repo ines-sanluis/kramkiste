@@ -10,6 +10,7 @@ const KIND_LABEL: Record<DoorKind, string> = {
   photo: "Ein Foto",
   song: "Ein Lied",
   voice: "Eine Sprachnachricht",
+  video: "Ein Video",
   poem: "Ein Gedicht",
   recipe: "Ein Rezept",
   voucher: "Ein Gutschein",
@@ -184,6 +185,19 @@ function DoorBody({ door }: { door: Door }) {
       return (
         <>
           {door.audio && <VoiceMemo src={door.audio} />}
+          {paras.length > 0 && <HandText paras={paras} />}
+          <LinkButton door={door} />
+        </>
+      );
+
+    case "video":
+      return (
+        <>
+          {door.video && (
+            <div className="overflow-hidden rounded-xl bg-black shadow-lg">
+              <video src={door.video} controls playsInline preload="metadata" className="block max-h-[60vh] w-full" />
+            </div>
+          )}
           {paras.length > 0 && <HandText paras={paras} />}
           <LinkButton door={door} />
         </>
