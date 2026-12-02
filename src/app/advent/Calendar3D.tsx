@@ -830,7 +830,7 @@ export default function Calendar3D({
     // 25th it starts at the front, with a hint to turn it.
     const startTurned = twistState === "done" && today > "2026-12-25";
     const startYaw = startTurned ? -1.15 : START_YAW;
-    if (twistState === "done" && today === "2026-12-25") setShowSideHint(true);
+    const initialSideHint = twistState === "done" && today === "2026-12-25";
     // The face the scene is built around: the front, or the side once it starts turned
     // (the morning-after elves are placed relative to it)
     const mainFace = new THREE.Group();
@@ -1132,7 +1132,6 @@ export default function Calendar3D({
       giant.group.rotation.y = START_YAW;
       giant.group.position.y = 30;
       scene.add(giant.group);
-      setIntroRunning(true);
     }
     scene.add(sparkles.points);
     // one warm light that glows out of whichever present is opening (added
@@ -1172,6 +1171,18 @@ export default function Calendar3D({
     let targetYaw = startYaw;
     let velocity = 0;
     let drag: { x: number; yaw: number; moved: boolean; lastX: number; lastT: number } | null = null;
+    const pointers = new Map<number, { x: number; y: number }>();
+    let multiTouch = false;
+    let pinchDistance = 0;
+    let pinchZoom = 1;
+    const distanceBetweenPointers = () => {
+      const [a, b] = Array.from(pointers.values());
+      return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    };
+    const zoomLocked = () =>
+      (introState !== "off" && introState !== "done") ||
+      twistState === "running" ||
+      doorObjects.some((d) => d.giftStart >= 0 && !d.giftRevealed);
     let sideSeen = false;
     let dragLocked = false;
     let time = 0;
@@ -1216,6 +1227,15 @@ export default function Calendar3D({
     const onDown = (e: PointerEvent) => {
       canvas.setPointerCapture(e.pointerId);
       sound.unlock(); // browsers only allow sound after a tap
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size >= 2 || multiTouch) {
+        multiTouch = true;
+        drag = null;
+        velocity = 0;
+        pinchDistance = distanceBetweenPointers();
+        pinchZoom = camera.zoom;
+        return;
+      }
       if (
         (introState !== "off" && introState !== "done") ||
         twistState === "running" ||
@@ -1231,7 +1251,23 @@ export default function Calendar3D({
       velocity = 0;
     };
     const onMove = (e: PointerEvent) => {
-      if (drag) {
+      if (pointers.has(e.pointerId)) {
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (multiTouch) {
+        const distance = distanceBetweenPointers();
+        if (distance > 0) {
+          if (zoomLocked() || pinchDistance < 1) {
+            pinchDistance = distance;
+            pinchZoom = camera.zoom;
+          } else {
+            camera.zoom = THREE.MathUtils.clamp(pinchZoom * distance / pinchDistance, 0.75, 2.5);
+            camera.updateProjectionMatrix();
+          }
+        }
+        return;
+      }
+      if (drag && pointers.has(e.pointerId)) {
         const dx = e.clientX - drag.x;
         if (Math.abs(dx) > 6 && !dragLocked) {
           drag.moved = true;
@@ -1254,8 +1290,20 @@ export default function Calendar3D({
             : "grab";
       }
     };
+    const finishPointer = (e: PointerEvent) => {
+      if (!pointers.delete(e.pointerId)) return false;
+      if (multiTouch) {
+        drag = null;
+        velocity = 0;
+        pinchDistance = distanceBetweenPointers();
+        pinchZoom = camera.zoom;
+        if (pointers.size === 0) multiTouch = false;
+        return false;
+      }
+      return true;
+    };
     const onUp = (e: PointerEvent) => {
-      if (!drag) return;
+      if (!finishPointer(e) || !drag) return;
       const wasDrag = drag.moved;
       drag = null;
       if (wasDrag) {
@@ -1334,13 +1382,17 @@ export default function Calendar3D({
         onDoorRef.current(v);
       }
     };
-    const onCancel = () => {
-      drag = null;
+    const onCancel = (e: PointerEvent) => {
+      if (finishPointer(e)) {
+        drag = null;
+        velocity = 0;
+      }
     };
     canvas.addEventListener("pointerdown", onDown);
     canvas.addEventListener("pointermove", onMove);
     canvas.addEventListener("pointerup", onUp);
     canvas.addEventListener("pointercancel", onCancel);
+    canvas.addEventListener("lostpointercapture", onCancel);
 
     // ── Loop ───────────────────────────────────────────────────────────
     let last = performance.now();
@@ -1833,7 +1885,11 @@ export default function Calendar3D({
       place(toastRef.current, d ? worldPoint : null);
       place(bubbleRef.current, bubbleAnchor(worldPoint), "left");
     };
-    frame();
+    raf = requestAnimationFrame(() => {
+      setShowSideHint(initialSideHint);
+      setIntroRunning(Boolean(giant));
+      frame();
+    });
 
     return () => {
       cancelAnimationFrame(raf);
@@ -1842,6 +1898,7 @@ export default function Calendar3D({
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerup", onUp);
       canvas.removeEventListener("pointercancel", onCancel);
+      canvas.removeEventListener("lostpointercapture", onCancel);
       for (const ch of characters) ch.c.dispose();
       fireworks?.dispose();
       nightSky.dispose();
