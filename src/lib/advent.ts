@@ -87,11 +87,12 @@ export const DOORS: Door[] = [
   },
   {
     date: "2026-12-03",
-    kind: "activity",
+    kind: "voucher",
     title: "Heute: Massage",
     text: [
-      "Hoy toca empezar a pensar en el seminario… así que luego te mereces algo de relax y dar comienzo a tu finde wellness.",
-      "Qué dices si nos vemos a las 18h para un masaje (invito yo!) y si después te quedan fuerzas, cervecita en el boazn de enfrente?:)",
+      "Hoy toca empezar a pensar en el seminario… así que mereces relajarte un poquito.",
+      "Tenía pensado invitarte a ir juntas a darnos un masaje...",
+      "Pero como no nos va a dar tiempo, qué dices si te invito un día de la próxima semana?:)",
     ].join("\n\n"),
   },
   {
