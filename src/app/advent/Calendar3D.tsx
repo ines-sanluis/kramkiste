@@ -1141,6 +1141,17 @@ export default function Calendar3D({
 
     // ── Fit the scene into the free part of the screen ─────────────────
     let fitDist = 30;
+    // Optical pan in normalized screen coordinates, independent of viewport size.
+    const viewPan = new THREE.Vector2();
+    const updateCameraView = () => {
+      const w = Math.max(1, host.clientWidth);
+      const h = Math.max(1, host.clientHeight);
+      camera.setViewOffset(
+        w, h, -viewPan.x * w / 2,
+        -(TOP_INSET - BOTTOM_INSET) / 2 + viewPan.y * h / 2,
+        w, h,
+      );
+    };
     const resize = () => {
       const w = host.clientWidth;
       const h = host.clientHeight;
@@ -1154,8 +1165,7 @@ export default function Calendar3D({
       fitDist = Math.max(distH, distW);
       camera.aspect = w / h;
       placeCamera();
-      camera.setViewOffset(w, h, 0, -(TOP_INSET - BOTTOM_INSET) / 2, w, h);
-      camera.updateProjectionMatrix();
+      updateCameraView();
     };
     function placeCamera() {
       const d = fitDist;
@@ -1174,7 +1184,17 @@ export default function Calendar3D({
     const pointers = new Map<number, { x: number; y: number }>();
     let multiTouch = false;
     let pinchDistance = 0;
-    let pinchZoom = 1;
+    const pinchCenter = new THREE.Vector2();
+    const nextPinchCenter = new THREE.Vector2();
+    const readPinchCenter = (out: THREE.Vector2) => {
+      const [a, b] = Array.from(pointers.values());
+      if (!a || !b) return;
+      const rect = canvas.getBoundingClientRect();
+      out.set(
+        ((a.x + b.x - 2 * rect.left) / Math.max(1, rect.width)) - 1,
+        1 - ((a.y + b.y - 2 * rect.top) / Math.max(1, rect.height)),
+      );
+    };
     const distanceBetweenPointers = () => {
       const [a, b] = Array.from(pointers.values());
       return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
@@ -1233,7 +1253,7 @@ export default function Calendar3D({
         drag = null;
         velocity = 0;
         pinchDistance = distanceBetweenPointers();
-        pinchZoom = camera.zoom;
+        readPinchCenter(pinchCenter);
         return;
       }
       if (
@@ -1256,14 +1276,25 @@ export default function Calendar3D({
       }
       if (multiTouch) {
         const distance = distanceBetweenPointers();
-        if (distance > 0) {
-          if (zoomLocked() || pinchDistance < 1) {
-            pinchDistance = distance;
-            pinchZoom = camera.zoom;
-          } else {
-            camera.zoom = THREE.MathUtils.clamp(pinchZoom * distance / pinchDistance, 0.75, 2.5);
-            camera.updateProjectionMatrix();
+        if (distance >= 1) {
+          readPinchCenter(nextPinchCenter);
+          if (!zoomLocked() && pinchDistance >= 1) {
+            const oldZoom = camera.zoom;
+            const newZoom = THREE.MathUtils.clamp(oldZoom * distance / pinchDistance, 0.75, 2.5);
+            const ratio = newZoom / oldZoom;
+            const baseY = (BOTTOM_INSET - TOP_INSET) / Math.max(1, host.clientHeight);
+            // Preserve the scene point under the fingers, including when both
+            // fingers move together. The projection shift works at every depth.
+            viewPan.x = nextPinchCenter.x - ratio * (pinchCenter.x - viewPan.x);
+            viewPan.y = nextPinchCenter.y - ratio * (pinchCenter.y - viewPan.y - baseY) - baseY;
+            // Keep the scene recoverable rather than allowing unlimited panning.
+            const limit = Math.max(0, newZoom - 0.75) + 0.35;
+            viewPan.clampScalar(-limit, limit);
+            camera.zoom = newZoom;
+            updateCameraView();
           }
+          pinchDistance = distance;
+          pinchCenter.copy(nextPinchCenter);
         }
         return;
       }
@@ -1296,7 +1327,7 @@ export default function Calendar3D({
         drag = null;
         velocity = 0;
         pinchDistance = distanceBetweenPointers();
-        pinchZoom = camera.zoom;
+        readPinchCenter(pinchCenter);
         if (pointers.size === 0) multiTouch = false;
         return false;
       }
@@ -1422,6 +1453,8 @@ export default function Calendar3D({
     };
 
     const camDir = new THREE.Vector3();
+    const giftRay = new THREE.Raycaster();
+    const giftCenter = new THREE.Vector2();
     const giftTarget = new THREE.Vector3();
     const burstPoint = new THREE.Vector3();
 
@@ -1472,10 +1505,14 @@ export default function Calendar3D({
         d.giftFlight = { from, out, rotY: g.group.rotation.y };
       }
       const f = d.giftFlight;
-      const visibleW = 2 * GIFT_DISTANCE * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+      const visibleW = 2 * GIFT_DISTANCE * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect / camera.zoom;
       const size = Math.min(GIFT_FINAL_SIZE, visibleW * 0.42);
       camera.getWorldDirection(camDir);
-      giftTarget.copy(camera.position).addScaledVector(camDir, GIFT_DISTANCE);
+      giftCenter.set(0, (BOTTOM_INSET - TOP_INSET) / Math.max(1, host.clientHeight));
+      giftRay.setFromCamera(giftCenter, camera);
+      giftTarget.copy(giftRay.ray.origin).addScaledVector(
+        giftRay.ray.direction, GIFT_DISTANCE / giftRay.ray.direction.dot(camDir),
+      );
       giftTarget.y -= size * 0.75; // a bit below centre, so the icon has room to rise
 
       // tapped to skip: just fade out where it is
