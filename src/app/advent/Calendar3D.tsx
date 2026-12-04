@@ -357,8 +357,6 @@ export default function Calendar3D({
   const [introRunning, setIntroRunning] = useState(false);
   // the hidden gem of the day
   const flashRef = useRef<HTMLDivElement>(null);
-  /** Sparkle on today's gem right now (when she asks the ✨ counter for a tip). */
-  const gemHintRef = useRef<(() => void) | null>(null);
   const [gemCount, setGemCount] = useState(0);
   const [gemToday, setGemToday] = useState(false);
   // how many gems there are, as far as she knows: 24 until the 24th twist shows
@@ -1383,14 +1381,6 @@ export default function Calendar3D({
       while (o && !gemRoots.includes(o)) o = o.parent;
       return o;
     };
-    gemHintRef.current = () => {
-      if (!secret || found.has(today) || !gemRoots.length) return;
-      gemBox.setFromObject(gemRoots[0]);
-      const at = new THREE.Vector3((gemBox.min.x + gemBox.max.x) / 2, gemBox.max.y, (gemBox.min.z + gemBox.max.z) / 2);
-      sparkles.burst(at, 0.5);
-      later(700, () => sparkles.burst(at, 0.35));
-      lastHint = time; // the idle hint starts counting again from here
-    };
     const trySecret = (mode: "tap" | "hold", clientX: number, clientY: number): boolean => {
       if (!secret || secret.mode !== mode || !gemRoots.length) return false;
       setRay(clientX, clientY);
@@ -2237,7 +2227,6 @@ export default function Calendar3D({
       timers.forEach((x) => window.clearTimeout(x));
       window.clearTimeout(holdTimer);
       emojiFx.dispose();
-      gemHintRef.current = null;
       for (const ch of characters) ch.c.dispose();
       fireworks?.dispose();
       nightSky.dispose();
@@ -2295,7 +2284,6 @@ export default function Calendar3D({
           type="button"
           onClick={() => {
             const secret = SECRETS[today];
-            if (secret && !gemToday) gemHintRef.current?.();
             setGemInfo(
               !secret
                 ? "Heute gibt's kein Geheimnis"
