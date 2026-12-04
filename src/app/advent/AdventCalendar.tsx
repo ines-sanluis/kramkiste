@@ -90,6 +90,7 @@ export function AdventCalendar({
   returnDate,
   surpriseDate,
   reset = false,
+  debugGem = false,
 }: {
   doors: DoorView[];
   storageKey: string;
@@ -101,6 +102,8 @@ export function AdventCalendar({
   returnDate: string;
   /** "YYYY-MM-DD": the day you're really back; once opened, the fake doors go. */
   surpriseDate: string;
+  /** Testing: point out today's hidden gem. */
+  debugGem?: boolean;
   /** Testing: forget opened doors, the intro and the 24th twist, then reload. */
   reset?: boolean;
 }) {
@@ -109,7 +112,7 @@ export function AdventCalendar({
   useEffect(() => {
     if (!reset) return;
     try {
-      for (const k of [storageKey, `${storageKey}:intro`, `${storageKey}:twist`, `${storageKey}:back`])
+      for (const k of [storageKey, `${storageKey}:intro`, `${storageKey}:twist`, `${storageKey}:back`, `${storageKey}:gems`])
         window.localStorage.removeItem(k);
     } catch {
       // nothing to forget
@@ -283,6 +286,7 @@ export function AdventCalendar({
           clock={clock}
           returnDate={returnDate}
           surpriseDate={surpriseDate}
+          debugGem={debugGem}
           cardOpen={active !== null}
           storageKey={storageKey}
         />
