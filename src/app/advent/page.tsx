@@ -97,6 +97,7 @@ export default async function AdventPage({ searchParams }: { searchParams: Searc
   const canTest = process.env.NODE_ENV !== "production" ||
     (Boolean(process.env.ADVENT_PREVIEW_KEY) && sp.vorschau === process.env.ADVENT_PREVIEW_KEY);
   const reset = canTest && sp.reset === "1";
+  const debugGem = canTest && sp.geheimnis === "1";
 
   if (today < ADVENT_START) {
     const days = daysBetween(today, ADVENT_START);
@@ -153,7 +154,7 @@ export default async function AdventPage({ searchParams }: { searchParams: Searc
 
   return (
     <AdventShell>
-      <AdventCalendar doors={doors} storageKey={preview ? "advent-preview" : "advent"} today={today} clock={clock} returnDate={RETURN_DATE} surpriseDate={SURPRISE_RETURN} reset={reset} />
+      <AdventCalendar doors={doors} storageKey={preview ? "advent-preview" : "advent"} today={today} clock={clock} returnDate={RETURN_DATE} surpriseDate={SURPRISE_RETURN} reset={reset} debugGem={debugGem} />
     </AdventShell>
   );
 }

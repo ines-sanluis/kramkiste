@@ -21,6 +21,7 @@ import { createGift, createSparkles, type Gift } from "./gift";
 import { createConfetti, createGiantGift } from "./intro";
 import { ambienceAt, createNightSky, munichMinutes } from "./sky";
 import { createSnow } from "./snow";
+import { createEmojiFx, GEM_TOTAL, SECRETS, TREASURE_SPOT, type SecretCtx, type TargetName } from "./secrets";
 import { sound } from "./sound";
 import {
   createFireworks,
@@ -314,6 +315,7 @@ export default function Calendar3D({
   surpriseDate,
   cardOpen = false,
   storageKey,
+  debugGem = false,
 }: {
   doors: DoorView[];
   opened: Set<string>;
@@ -335,6 +337,8 @@ export default function Calendar3D({
   cardOpen?: boolean;
   /** Where this browser remembers things (intro seen, 24th twist seen). */
   storageKey: string;
+  /** Testing: show where today's hidden gem is. */
+  debugGem?: boolean;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const toastRef = useRef<HTMLDivElement>(null);
@@ -351,6 +355,16 @@ export default function Calendar3D({
   /** First-visit intro overlays: "tap" (tap the present) or "forYou". */
   const [introUi, setIntroUi] = useState<"tap" | "forYou" | null>(null);
   const [introRunning, setIntroRunning] = useState(false);
+  // the hidden gem of the day
+  const flashRef = useRef<HTMLDivElement>(null);
+  const [gemCount, setGemCount] = useState(0);
+  const [gemToday, setGemToday] = useState(false);
+  const [gemInfo, setGemInfo] = useState<string | null>(null);
+  useEffect(() => {
+    if (!gemInfo) return;
+    const t = window.setTimeout(() => setGemInfo(null), 3800);
+    return () => window.clearTimeout(t);
+  }, [gemInfo]);
   const isNewYear = today === SPECIAL_DAYS.newYear;
   const isGalaDay = today === SPECIAL_DAYS.gala;
   const soundOn = useSyncExternalStore(
@@ -580,6 +594,7 @@ export default function Calendar3D({
     const snowMat = track(new THREE.MeshStandardMaterial({ color: COLORS.snow, roughness: 1 }));
     const slabGeo = track(new THREE.BoxGeometry(slabLen, 0.16, HOUSE_D + 0.7));
     const snowGeo = track(new THREE.BoxGeometry(slabLen + 0.06, 0.18, HOUSE_D + 0.78));
+    const roofParts: THREE.Object3D[] = [];
     for (const side of [-1, 1]) {
       const pivot = new THREE.Group();
       pivot.position.set(0, WALL_H + ROOF_H, 0);
@@ -589,6 +604,7 @@ export default function Calendar3D({
       const snowCap = new THREE.Mesh(snowGeo, snowMat);
       snowCap.position.set((side * slabLen) / 2, 0.16, 0);
       pivot.add(snowCap);
+      roofParts.push(slab, snowCap);
       pivot.rotation.z = side > 0 ? -roofAngle : roofAngle;
       house.add(pivot);
     }
@@ -855,6 +871,7 @@ export default function Calendar3D({
     // the Adventskranz in the snow in front of the house, until Christmas Eve
     const wreath = today <= WREATH_UNTIL ? createAdventWreath(candlesLit(today)) : null;
     // ...on a little round wooden table next to the elf
+    let wreathTable: THREE.Object3D | null = null;
     if (wreath) {
       const table = new THREE.Group();
       table.position.set(ELF_POS.x + 0.8, 0, ELF_POS.z + 0.55);
@@ -884,6 +901,7 @@ export default function Calendar3D({
       wreath.group.scale.setScalar(0.95);
       table.add(wreath.group);
       scene.add(table);
+      wreathTable = table;
     }
     if (sign) {
       // on the side wall, under where the extra doors are (or will be)
@@ -1029,6 +1047,7 @@ export default function Calendar3D({
         balloons.push({ group, y, phase: i * 1.9 });
       });
     }
+    const byKind: Record<string, THREE.Object3D> = {};
     for (const kind of visitorKinds) {
       const v = createVisitor(kind);
       if (VISITOR_SPOT[kind] === "ground") {
@@ -1056,6 +1075,7 @@ export default function Calendar3D({
         house.add(v.group);
       }
       characters.push({ c: v, lines: v.lines });
+      byKind[kind] = v.group;
     }
     // the elf starts with the countdown line when there is one
     const lineIndex = characters.map((_, i) => (i === 0 && countdownActive ? -1 : Math.floor(Math.random() * 3)));
@@ -1244,12 +1264,194 @@ export default function Calendar3D({
       return best;
     };
 
+    // ── Hidden gem of the day (secrets.ts) ─────────────────────────────
+    const emojiFx = createEmojiFx();
+    scene.add(emojiFx.group);
+    const gemKey = `${storageKey}:gems`;
+    const secret = SECRETS[today] ?? null;
+    const timers: number[] = [];
+    const later = (ms: number, fn: () => void) => {
+      timers.push(window.setTimeout(fn, ms));
+    };
+    let bulbFx = -10;
+    let windowFx: { colors: number[]; start: number; ms: number; step: number } | null = null;
+    const wiggles: { obj: THREE.Object3D; base: number; start: number; ms: number }[] = [];
+    let lastTouch = 0;
+    let lastHint = 0;
+    let holdTimer = 0;
+    let holdFired = false;
+
+    // the ✕ in the snow for the treasure day
+    let spotMesh: THREE.Object3D | null = null;
+    if (secret?.target === "spot") {
+      spotMesh = new THREE.Mesh(
+        track(new THREE.CircleGeometry(TREASURE_SPOT.r, 20)),
+        track(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })),
+      );
+      spotMesh.rotation.x = -Math.PI / 2;
+      spotMesh.position.set(TREASURE_SPOT.x, 0.02, TREASURE_SPOT.z);
+      scene.add(spotMesh);
+      const cv = document.createElement("canvas");
+      cv.width = cv.height = 128;
+      const cx = cv.getContext("2d")!;
+      cx.strokeStyle = "rgba(150,60,40,0.75)";
+      cx.lineWidth = 16;
+      cx.lineCap = "round";
+      cx.beginPath();
+      cx.moveTo(24, 24);
+      cx.lineTo(104, 104);
+      cx.moveTo(104, 24);
+      cx.lineTo(24, 104);
+      cx.stroke();
+      const mark = new THREE.Mesh(
+        track(new THREE.PlaneGeometry(0.7, 0.7)),
+        track(new THREE.MeshBasicMaterial({ map: track(new THREE.CanvasTexture(cv)), transparent: true, depthWrite: false })),
+      );
+      mark.rotation.x = -Math.PI / 2;
+      mark.position.set(TREASURE_SPOT.x, 0.03, TREASURE_SPOT.z);
+      scene.add(mark);
+    }
+
+    const rootsFor = (name: TargetName): THREE.Object3D[] => {
+      switch (name) {
+        case "elf":
+          return [elf.group];
+        case "elf2":
+          return galaPartner ? [galaPartner.group] : sleeper ? [sleeper.group] : [elf.group];
+        case "chimney":
+          return chimneyParts;
+        case "attic":
+          return [atticGlow, atticFrame];
+        case "roof":
+          return roofParts;
+        case "wreath":
+          return wreathTable ? [wreathTable] : [];
+        case "sign":
+          return sign ? [sign.group] : [];
+        case "bulbs":
+          return bulbs.map((b) => b.mesh);
+        case "spot":
+          return spotMesh ? [spotMesh] : [];
+        default:
+          return byKind[name] ? [byKind[name]] : []; // robin, snowman…
+      }
+    };
+    const gemRoots = secret ? rootsFor(secret.target) : [];
+    const readGems = (): string[] => {
+      try {
+        return JSON.parse(window.localStorage.getItem(gemKey) || "[]");
+      } catch {
+        return [];
+      }
+    };
+    const found = new Set(readGems());
+    requestAnimationFrame(() => {
+      setGemCount(found.size);
+      setGemToday(found.has(today));
+    });
+    if (debugGem && secret) {
+      console.info("[advent] gem of the day:", secret.hint);
+      // for automated tests: where on screen today's gem is
+      (window as unknown as { __adventGem?: () => { x: number; y: number; mode: string } }).__adventGem = () => {
+        gemBox.setFromObject(gemRoots[0]);
+        const c = gemBox.getCenter(new THREE.Vector3()).project(camera);
+        const r = canvas.getBoundingClientRect();
+        return { x: r.left + ((c.x + 1) / 2) * r.width, y: r.top + ((1 - c.y) / 2) * r.height, mode: secret.mode };
+      };
+    }
+
+    const gemBox = new THREE.Box3();
+    const rootOf = (o: THREE.Object3D | null) => {
+      while (o && !gemRoots.includes(o)) o = o.parent;
+      return o;
+    };
+    const trySecret = (mode: "tap" | "hold", clientX: number, clientY: number): boolean => {
+      if (!secret || secret.mode !== mode || !gemRoots.length) return false;
+      setRay(clientX, clientY);
+      const hit = raycaster.intersectObjects(gemRoots, true)[0];
+      if (!hit) return false;
+      const root = rootOf(hit.object) ?? hit.object;
+      const owner = characters.find((ch) => ch.c.group === root)?.c ?? null;
+      gemBox.setFromObject(owner ? owner.group : root);
+      const top = new THREE.Vector3(
+        (gemBox.min.x + gemBox.max.x) / 2,
+        gemBox.max.y,
+        (gemBox.min.z + gemBox.max.z) / 2,
+      );
+      const flashEl = flashRef.current;
+      const ctx: SecretCtx = {
+        top,
+        point: hit.point.clone(),
+        daysLeft,
+        partyOn: isGala,
+        say: (text) => {
+          bubbleAnchor = owner ? (out) => owner.headTop(out) : (out) => out.copy(top);
+          setElfLine(text);
+        },
+        hop: () => owner?.hop(time),
+        wiggle: (ms = 800) => {
+          wiggles.push({ obj: root, base: root.rotation.z, start: time, ms });
+        },
+        sparkles: (at, k = 1) => sparkles.burst(at, k),
+        confetti: (at, k = 0.6) => confetti.burst(at, new THREE.Vector3(0.8, 0.3, 0.8), k),
+        emojis: (list, at, o) => emojiFx.burst(list, at, o),
+        runAcross: (e) => emojiFx.run(e, new THREE.Vector3(-6.5, 0.6, 3.8), new THREE.Vector3(6.5, 0.6, 3.8)),
+        sound: (n) => sound.play(n),
+        smoke: () => smoke.puff(time),
+        shootingStar: () => {
+          const m = nightSky.moon.position;
+          shootingStar.trigger(new THREE.Vector3(m.x - 26, m.y + 4, m.z), new THREE.Vector3(m.x - 6, m.y - 9, m.z), time);
+          sound.play("star");
+        },
+        window: (colors, ms, step = 0.18) => {
+          windowFx = { colors, start: time, ms, step };
+        },
+        flashBulbs: () => {
+          bulbFx = time;
+        },
+        flash: () => {
+          if (!flashEl) return;
+          flashEl.style.transition = "none";
+          flashEl.style.opacity = "0.9";
+          requestAnimationFrame(() => {
+            flashEl.style.transition = "opacity 650ms ease-out";
+            flashEl.style.opacity = "0";
+          });
+        },
+        fireworks: (n = 3) => {
+          for (let i = 0; i < n; i++) {
+            later(i * 520, () => {
+              sparkles.burst(new THREE.Vector3(-4 + Math.random() * 8, 7 + Math.random() * 3, -2), 2.2);
+              sound.play("boom");
+            });
+          }
+        },
+        later,
+      };
+      secret.run(ctx);
+      if (!found.has(today)) {
+        found.add(today);
+        try {
+          window.localStorage.setItem(gemKey, JSON.stringify([...found]));
+        } catch {
+          // not remembered, fine
+        }
+        setGemCount(found.size);
+        setGemToday(true);
+        setGemInfo("✨ Geheimnis des Tages gefunden!");
+        navigator.vibrate?.(40);
+      }
+      return true;
+    };
+
     const onDown = (e: PointerEvent) => {
       canvas.setPointerCapture(e.pointerId);
       sound.unlock(); // browsers only allow sound after a tap
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      lastTouch = time;
       if (pointers.size >= 2 || multiTouch) {
         multiTouch = true;
+        window.clearTimeout(holdTimer);
         drag = null;
         velocity = 0;
         pinchDistance = distanceBetweenPointers();
@@ -1269,6 +1471,14 @@ export default function Calendar3D({
       dragLocked = false;
       drag = { x: e.clientX, yaw: targetYaw, moved: false, lastX: e.clientX, lastT: performance.now() };
       velocity = 0;
+      // press and hold (about half a second) on a character: today's gem, maybe
+      holdFired = false;
+      window.clearTimeout(holdTimer);
+      const hx = e.clientX;
+      const hy = e.clientY;
+      holdTimer = window.setTimeout(() => {
+        if (drag && !drag.moved && !multiTouch && trySecret("hold", hx, hy)) holdFired = true;
+      }, 550);
     };
     const onMove = (e: PointerEvent) => {
       if (pointers.has(e.pointerId)) {
@@ -1302,6 +1512,7 @@ export default function Calendar3D({
         const dx = e.clientX - drag.x;
         if (Math.abs(dx) > 6 && !dragLocked) {
           drag.moved = true;
+          window.clearTimeout(holdTimer);
           setShowDragHint(false);
         }
         if (drag.moved) {
@@ -1334,7 +1545,15 @@ export default function Calendar3D({
       return true;
     };
     const onUp = (e: PointerEvent) => {
-      if (!finishPointer(e) || !drag) return;
+      const finished = finishPointer(e);
+      window.clearTimeout(holdTimer);
+      if (holdFired) {
+        // the hold already showed today's gem: this isn't a tap
+        holdFired = false;
+        drag = null;
+        return;
+      }
+      if (!finished || !drag) return;
       const wasDrag = drag.moved;
       drag = null;
       if (wasDrag) {
@@ -1359,6 +1578,7 @@ export default function Calendar3D({
         onRevealRef.current(showing.view);
         return;
       }
+      if (trySecret("tap", e.clientX, e.clientY)) return;
       const who = pickCharacter(e.clientX, e.clientY);
       if (who >= 0) {
         const ch = characters[who];
@@ -1414,6 +1634,8 @@ export default function Calendar3D({
       }
     };
     const onCancel = (e: PointerEvent) => {
+      window.clearTimeout(holdTimer);
+      holdFired = false;
       if (finishPointer(e)) {
         drag = null;
         velocity = 0;
@@ -1910,6 +2132,48 @@ export default function Calendar3D({
         bl.group.position.y = bl.y + Math.sin(time * 1.3 + bl.phase) * 0.08;
         bl.group.rotation.z = Math.sin(time * 0.9 + bl.phase) * 0.08;
       }
+      emojiFx.update(Math.min(rawDt, 0.1));
+      // gem effects: the attic window colours, a rainbow along the fairy lights, wobbles
+      if (windowFx) {
+        const s = time - windowFx.start;
+        if (s > windowFx.ms / 1000) windowFx = null;
+        else atticMat.color.setHex(windowFx.colors[Math.floor(s / windowFx.step) % windowFx.colors.length]);
+      }
+      if (time - bulbFx < 3) {
+        bulbs.forEach((b, i) => {
+          const s = time - bulbFx - i * 0.05;
+          if (s > 0 && s < 2.4) {
+            b.mat.color.setHSL((s * 0.8 + i * 0.07) % 1, 1, 0.55);
+            b.mesh.scale.setScalar(1.7);
+          }
+        });
+      }
+      for (let i = wiggles.length - 1; i >= 0; i--) {
+        const w = wiggles[i];
+        const k = (time - w.start) / (w.ms / 1000);
+        if (k >= 1) {
+          w.obj.rotation.z = w.base;
+          wiggles.splice(i, 1);
+        } else w.obj.rotation.z = w.base + Math.sin(k * 40) * 0.09 * (1 - k);
+      }
+      // a tiny sparkle on today's gem if she hasn't found it after a while
+      if (
+        secret &&
+        !found.has(today) &&
+        gemRoots.length &&
+        (introState === "off" || introState === "done") &&
+        !cardOpenRef.current
+      ) {
+        const idle = time - lastTouch;
+        if ((debugGem && time - lastHint > 2.5) || (idle > 35 && time - lastHint > 9)) {
+          lastHint = time;
+          gemBox.setFromObject(gemRoots[0]);
+          sparkles.burst(
+            new THREE.Vector3((gemBox.min.x + gemBox.max.x) / 2, gemBox.max.y, (gemBox.min.z + gemBox.max.z) / 2),
+            0.22,
+          );
+        }
+      }
       snow.update(t);
       renderer.render(scene, camera);
 
@@ -1936,6 +2200,9 @@ export default function Calendar3D({
       canvas.removeEventListener("pointerup", onUp);
       canvas.removeEventListener("pointercancel", onCancel);
       canvas.removeEventListener("lostpointercapture", onCancel);
+      timers.forEach((x) => window.clearTimeout(x));
+      window.clearTimeout(holdTimer);
+      emojiFx.dispose();
       for (const ch of characters) ch.c.dispose();
       fireworks?.dispose();
       nightSky.dispose();
@@ -1955,7 +2222,7 @@ export default function Calendar3D({
     };
     // The scene is built once per set of doors; opened/toast are read via refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doors, today, clock, returnDate, surpriseDate]);
+  }, [doors, today, clock, returnDate, surpriseDate, debugGem]);
 
   return (
     <div ref={skyRef} className="fixed inset-0 z-0">
@@ -1987,6 +2254,29 @@ export default function Calendar3D({
       >
         <span aria-hidden>{soundOn ? "🔊" : "🔇"}</span>
       </button>
+      <div ref={flashRef} aria-hidden className="pointer-events-none absolute inset-0 z-30 bg-white opacity-0" />
+      {!introRunning && (
+        <button
+          type="button"
+          onClick={() =>
+            setGemInfo(
+              !SECRETS[today]
+                ? "Heute gibt's kein Geheimnis"
+                : gemToday
+                  ? "Das von heute hast du schon ✨ Morgen gibt's ein neues"
+                  : "Heute versteckt sich noch ein Geheimnis 👀 Tipp: Figuren lange drücken",
+            )
+          }
+          className="absolute right-4 top-[calc(env(safe-area-inset-top)+2.6rem)] z-20 rounded-full bg-black/25 px-3 py-1.5 text-sm font-bold text-[#ffe9a8] backdrop-blur"
+        >
+          ✨ {gemCount}/{GEM_TOTAL}
+        </button>
+      )}
+      {gemInfo && (
+        <div className="pointer-events-none absolute right-4 top-[calc(env(safe-area-inset-top)+5.2rem)] z-20 max-w-[220px] rounded-2xl bg-[#fbf5e6] px-3 py-2 text-xs font-bold text-[#1f3b2d] shadow-lg">
+          {gemInfo}
+        </div>
+      )}
       {introUi === "tap" && (
         <div className="pointer-events-none absolute inset-x-0 bottom-[150px] flex justify-center">
           <span className="animate-bounce rounded-full bg-[#f2c14e] px-5 py-2.5 text-base font-extrabold text-[#3a2a08] shadow-xl">
