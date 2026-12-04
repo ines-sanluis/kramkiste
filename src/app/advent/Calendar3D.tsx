@@ -1288,6 +1288,7 @@ export default function Calendar3D({
     let lastTouch = 0;
     let lastHint = 0;
     let holdTimer = 0;
+    let lastCharTap = { who: -1, at: 0 };
     let holdFired = false;
 
     // the ✕ in the snow for the treasure day
@@ -1597,6 +1598,12 @@ export default function Calendar3D({
       const who = pickCharacter(e.clientX, e.clientY);
       if (who >= 0) {
         const ch = characters[who];
+        // a quick double tap on a character: today's gem, if it hides there
+        // (holding works too, but iPhones don't always let a long press through)
+        const nowMs = performance.now();
+        const isDouble = lastCharTap.who === who && nowMs - lastCharTap.at < 450;
+        lastCharTap = { who, at: isDouble ? 0 : nowMs };
+        if (isDouble && trySecret("hold", e.clientX, e.clientY)) return;
         // three quick taps on an elf: a little dance (hidden surprise)
         const taps = tapTimes[who].filter((x) => time - x < 1.4);
         taps.push(time);
@@ -2281,7 +2288,7 @@ export default function Calendar3D({
                 ? "Heute gibt's kein Geheimnis"
                 : gemToday
                   ? "Das von heute hast du schon ✨ Morgen gibt's ein neues"
-                  : "Heute versteckt sich noch ein Geheimnis 👀 Tipp: Figuren lange drücken",
+                  : "Heute versteckt sich noch ein Geheimnis 👀 Tipp: Figuren doppelt antippen",
             )
           }
           className="absolute right-4 top-[calc(env(safe-area-inset-top)+2.6rem)] z-20 rounded-full bg-black/25 px-3 py-1.5 text-sm font-bold text-[#ffe9a8] backdrop-blur"
