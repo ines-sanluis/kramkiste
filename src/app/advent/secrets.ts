@@ -2,8 +2,8 @@ import * as THREE from "three";
 
 /**
  * One hidden gem per day (1 Dec – 8 Jan). Each has a target (what she has to
- * press), a mode ("tap", or "hold" for about half a second, used on the
- * characters so a normal tap still makes them hop and talk) and an effect.
+ * press), a mode ("tap", or "hold": a double tap or a half-second hold, used
+ * on the characters so a single tap still makes them hop and talk) and an effect.
  * Change anything in SECRETS at the bottom.
  */
 
