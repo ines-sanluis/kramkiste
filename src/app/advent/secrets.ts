@@ -244,3 +244,29 @@ export const SECRETS: Record<string, Secret> = {
 };
 
 export const GEM_TOTAL = Object.keys(SECRETS).length;
+
+/** What the ✨ counter tells her when she asks where today's gem is. */
+const CHARACTER_NAMES: Partial<Record<TargetName, string>> = {
+  elf: "den Elf",
+  elf2: "den anderen Elf",
+  robin: "das Rotkehlchen",
+  snowman: "den Schneemann",
+  penguin: "den Pinguin",
+  reindeer: "das Rentier",
+  boots: "die Stiefel",
+  christkind: "das Christkind",
+};
+const OBJECT_TIPS: Partial<Record<TargetName, string>> = {
+  attic: "Schau mal zum runden Fenster ganz oben 👀 Tipp drauf!",
+  chimney: "Auf dem Dach raucht's… tipp mal auf den Schornstein 👀",
+  roof: "Tipp mal aufs verschneite Dach 👀",
+  bulbs: "Die Lichterkette kann mehr als leuchten… tipp ein Lämpchen an 👀",
+  wreath: "Das Tischchen mit dem Adventskranz… tipp mal drauf 👀",
+  sign: "Dreh das Haus zum Schild an der Seite und tipp drauf 👀",
+  spot: "Da ist ein ✕ im Schnee… tipp drauf 👀",
+};
+export function gemTip(s: Secret): string {
+  const who = CHARACTER_NAMES[s.target];
+  if (who) return `Tipp zweimal schnell auf ${who} 👀`;
+  return OBJECT_TIPS[s.target] ?? "Heute versteckt sich noch ein Geheimnis 👀";
+}

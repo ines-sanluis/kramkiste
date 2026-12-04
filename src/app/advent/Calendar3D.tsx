@@ -21,7 +21,7 @@ import { createGift, createSparkles, type Gift } from "./gift";
 import { createConfetti, createGiantGift } from "./intro";
 import { ambienceAt, createNightSky, munichMinutes } from "./sky";
 import { createSnow } from "./snow";
-import { createEmojiFx, SECRETS, TREASURE_SPOT, type SecretCtx, type TargetName } from "./secrets";
+import { createEmojiFx, gemTip, SECRETS, TREASURE_SPOT, type SecretCtx, type TargetName } from "./secrets";
 import { sound } from "./sound";
 import {
   createFireworks,
@@ -357,6 +357,8 @@ export default function Calendar3D({
   const [introRunning, setIntroRunning] = useState(false);
   // the hidden gem of the day
   const flashRef = useRef<HTMLDivElement>(null);
+  /** Sparkle on today's gem right now (when she asks the ✨ counter for a tip). */
+  const gemHintRef = useRef<(() => void) | null>(null);
   const [gemCount, setGemCount] = useState(0);
   const [gemToday, setGemToday] = useState(false);
   // how many gems there are, as far as she knows: 24 until the 24th twist shows
@@ -366,7 +368,7 @@ export default function Calendar3D({
   const [gemInfo, setGemInfo] = useState<string | null>(null);
   useEffect(() => {
     if (!gemInfo) return;
-    const t = window.setTimeout(() => setGemInfo(null), 3800);
+    const t = window.setTimeout(() => setGemInfo(null), 5000);
     return () => window.clearTimeout(t);
   }, [gemInfo]);
   const isNewYear = today === SPECIAL_DAYS.newYear;
@@ -1381,6 +1383,14 @@ export default function Calendar3D({
       while (o && !gemRoots.includes(o)) o = o.parent;
       return o;
     };
+    gemHintRef.current = () => {
+      if (!secret || found.has(today) || !gemRoots.length) return;
+      gemBox.setFromObject(gemRoots[0]);
+      const at = new THREE.Vector3((gemBox.min.x + gemBox.max.x) / 2, gemBox.max.y, (gemBox.min.z + gemBox.max.z) / 2);
+      sparkles.burst(at, 0.5);
+      later(700, () => sparkles.burst(at, 0.35));
+      lastHint = time; // the idle hint starts counting again from here
+    };
     const trySecret = (mode: "tap" | "hold", clientX: number, clientY: number): boolean => {
       if (!secret || secret.mode !== mode || !gemRoots.length) return false;
       setRay(clientX, clientY);
@@ -2227,6 +2237,7 @@ export default function Calendar3D({
       timers.forEach((x) => window.clearTimeout(x));
       window.clearTimeout(holdTimer);
       emojiFx.dispose();
+      gemHintRef.current = null;
       for (const ch of characters) ch.c.dispose();
       fireworks?.dispose();
       nightSky.dispose();
@@ -2282,23 +2293,27 @@ export default function Calendar3D({
       {!introRunning && (
         <button
           type="button"
-          onClick={() =>
+          onClick={() => {
+            const secret = SECRETS[today];
+            if (secret && !gemToday) gemHintRef.current?.();
             setGemInfo(
-              !SECRETS[today]
+              !secret
                 ? "Heute gibt's kein Geheimnis"
                 : gemToday
                   ? "Das von heute hast du schon ✨ Morgen gibt's ein neues"
-                  : "Heute versteckt sich noch ein Geheimnis 👀 Tipp: Figuren doppelt antippen",
-            )
-          }
+                  : gemTip(secret),
+            );
+          }}
           className="absolute right-4 top-[calc(env(safe-area-inset-top)+2.6rem)] z-20 rounded-full bg-black/25 px-3 py-1.5 text-sm font-bold text-[#ffe9a8] backdrop-blur"
         >
           ✨ {gemCount}/{gemTotal}
         </button>
       )}
       {gemInfo && (
-        <div className="pointer-events-none absolute right-4 top-[calc(env(safe-area-inset-top)+5.2rem)] z-20 max-w-[220px] rounded-2xl bg-[#fbf5e6] px-3 py-2 text-xs font-bold text-[#1f3b2d] shadow-lg">
-          {gemInfo}
+        <div className="pointer-events-none absolute inset-x-0 bottom-[148px] z-20 flex justify-center px-6">
+          <div className="max-w-[300px] rounded-2xl bg-[#fbf5e6] px-4 py-2.5 text-center text-sm font-bold text-[#1f3b2d] shadow-lg">
+            {gemInfo}
+          </div>
         </div>
       )}
       {introUi === "tap" && (
