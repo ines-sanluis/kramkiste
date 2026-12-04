@@ -244,3 +244,30 @@ export const SECRETS: Record<string, Secret> = {
 };
 
 export const GEM_TOTAL = Object.keys(SECRETS).length;
+
+/** What the ✨ counter tells her when she asks: a little riddle, not the answer. */
+const CHARACTER_RIDDLES: Partial<Record<TargetName, string>> = {
+  elf: "Der Kleinste mit der Mütze weiß heute mehr als sonst…",
+  elf2: "Nicht der, sondern die andere…",
+  robin: "Wer piept denn da oben?",
+  snowman: "Heute hat jemand mit Karottennase was zu erzählen…",
+  penguin: "Wer watschelt denn da?",
+  reindeer: "Jemand mit Geweih hat heute ein Geheimnis…",
+  boots: "Schau mal, wer heute vor der Tür steht…",
+  christkind: "Heute schwebt das Geheimnis…",
+};
+const OBJECT_RIDDLES: Partial<Record<TargetName, string>> = {
+  attic: "Ganz oben schaut ein rundes Auge in die Welt…",
+  chimney: "Wo der Rauch rauskommt, wohnt heute ein Geheimnis…",
+  roof: "Da liegt viel Schnee, und keiner schaut hin…",
+  bulbs: "Kleine Lichter, großes Geheimnis…",
+  wreath: "Wo heute die Kerzen brennen…",
+  sign: "Wer zählt hier eigentlich die Tage?",
+  spot: "X marks the spot… irgendwo im Schnee",
+};
+export function gemTip(s: Secret): string {
+  const riddle = CHARACTER_RIDDLES[s.target];
+  // characters need a double tap: say so, without saying which one
+  if (riddle) return `${riddle} (zweimal klopfen 😉)`;
+  return OBJECT_RIDDLES[s.target] ?? "Heute versteckt sich noch ein Geheimnis 👀";
+}

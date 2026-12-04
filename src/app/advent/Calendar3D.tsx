@@ -21,7 +21,7 @@ import { createGift, createSparkles, type Gift } from "./gift";
 import { createConfetti, createGiantGift } from "./intro";
 import { ambienceAt, createNightSky, munichMinutes } from "./sky";
 import { createSnow } from "./snow";
-import { createEmojiFx, SECRETS, TREASURE_SPOT, type SecretCtx, type TargetName } from "./secrets";
+import { createEmojiFx, gemTip, SECRETS, TREASURE_SPOT, type SecretCtx, type TargetName } from "./secrets";
 import { sound } from "./sound";
 import {
   createFireworks,
@@ -366,7 +366,7 @@ export default function Calendar3D({
   const [gemInfo, setGemInfo] = useState<string | null>(null);
   useEffect(() => {
     if (!gemInfo) return;
-    const t = window.setTimeout(() => setGemInfo(null), 3800);
+    const t = window.setTimeout(() => setGemInfo(null), 5000);
     return () => window.clearTimeout(t);
   }, [gemInfo]);
   const isNewYear = today === SPECIAL_DAYS.newYear;
@@ -2282,23 +2282,26 @@ export default function Calendar3D({
       {!introRunning && (
         <button
           type="button"
-          onClick={() =>
+          onClick={() => {
+            const secret = SECRETS[today];
             setGemInfo(
-              !SECRETS[today]
+              !secret
                 ? "Heute gibt's kein Geheimnis"
                 : gemToday
                   ? "Das von heute hast du schon ✨ Morgen gibt's ein neues"
-                  : "Heute versteckt sich noch ein Geheimnis 👀 Tipp: Figuren doppelt antippen",
-            )
-          }
+                  : gemTip(secret),
+            );
+          }}
           className="absolute right-4 top-[calc(env(safe-area-inset-top)+2.6rem)] z-20 rounded-full bg-black/25 px-3 py-1.5 text-sm font-bold text-[#ffe9a8] backdrop-blur"
         >
           ✨ {gemCount}/{gemTotal}
         </button>
       )}
       {gemInfo && (
-        <div className="pointer-events-none absolute right-4 top-[calc(env(safe-area-inset-top)+5.2rem)] z-20 max-w-[220px] rounded-2xl bg-[#fbf5e6] px-3 py-2 text-xs font-bold text-[#1f3b2d] shadow-lg">
-          {gemInfo}
+        <div className="pointer-events-none absolute inset-x-0 bottom-[148px] z-20 flex justify-center px-6">
+          <div className="max-w-[300px] rounded-2xl bg-[#fbf5e6] px-4 py-2.5 text-center text-sm font-bold text-[#1f3b2d] shadow-lg">
+            {gemInfo}
+          </div>
         </div>
       )}
       {introUi === "tap" && (
