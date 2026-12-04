@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   // installable: "Zum Home-Bildschirm" opens it full screen, like an app
   manifest: "/advent-app/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Advent", statusBarStyle: "black-translucent" },
-  icons: { apple: "/advent-app/apple-touch-icon.png" },
+  icons: { apple: { url: "/advent-app/apple-touch-icon.png", sizes: "180x180", type: "image/png" } },
 };
 
 export const viewport: Viewport = {
@@ -163,7 +163,7 @@ function AdventShell({ children, snow = false }: { children: React.ReactNode; sn
   return (
     <div className={`${styles.bg} min-h-screen-dvh text-[#fbf5e6]`}>
       {snow && <SnowLayer />}
-      <main className="relative mx-auto w-full max-w-md px-5 pb-28 pt-[calc(env(safe-area-inset-top)+2.5rem)]">{children}</main>
+      <main className="relative mx-auto w-full max-w-md select-none px-5 pb-28 pt-[calc(env(safe-area-inset-top)+2.5rem)] [-webkit-touch-callout:none]">{children}</main>
     </div>
   );
 }

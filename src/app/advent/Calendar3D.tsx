@@ -21,7 +21,7 @@ import { createGift, createSparkles, type Gift } from "./gift";
 import { createConfetti, createGiantGift } from "./intro";
 import { ambienceAt, createNightSky, munichMinutes } from "./sky";
 import { createSnow } from "./snow";
-import { createEmojiFx, GEM_TOTAL, SECRETS, TREASURE_SPOT, type SecretCtx, type TargetName } from "./secrets";
+import { createEmojiFx, SECRETS, TREASURE_SPOT, type SecretCtx, type TargetName } from "./secrets";
 import { sound } from "./sound";
 import {
   createFireworks,
@@ -359,6 +359,10 @@ export default function Calendar3D({
   const flashRef = useRef<HTMLDivElement>(null);
   const [gemCount, setGemCount] = useState(0);
   const [gemToday, setGemToday] = useState(false);
+  // how many gems there are, as far as she knows: 24 until the 24th twist shows
+  // the calendar goes on, then all of them (and the fake doors' too, until the
+  // early-return surprise)
+  const [gemTotal, setGemTotal] = useState(0);
   const [gemInfo, setGemInfo] = useState<string | null>(null);
   useEffect(() => {
     if (!gemInfo) return;
@@ -412,6 +416,11 @@ export default function Calendar3D({
     canvas.style.width = "100%";
     canvas.style.height = "100%";
     canvas.style.touchAction = "none";
+    // iPhone: a long press must not select text or open the "copy / look up" menu
+    canvas.style.userSelect = "none";
+    canvas.style.setProperty("-webkit-user-select", "none");
+    canvas.style.setProperty("-webkit-touch-callout", "none");
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     canvas.style.display = "block";
     host.appendChild(canvas);
     const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -1345,7 +1354,13 @@ export default function Calendar3D({
       }
     };
     const found = new Set(readGems());
+    const gemDays = Object.keys(SECRETS);
+    const knownGemTotal = () =>
+      twistState !== "done"
+        ? gemDays.filter((d) => d <= "2026-12-24").length
+        : gemDays.length + (backState === "done" ? 0 : fakeDoorObjects.length);
     requestAnimationFrame(() => {
+      setGemTotal(knownGemTotal());
       setGemCount(found.size);
       setGemToday(found.has(today));
     });
@@ -1928,6 +1943,7 @@ export default function Calendar3D({
             backState = "done";
             writeFlag(backKey);
             window.dispatchEvent(new Event("advent-back")); // the header stops counting the fake doors
+            setGemTotal(knownGemTotal());
             elf.hop(time);
             bubbleAnchor = (out) => characters[0].c.headTop(out);
             characters[0].lines = ["Überraschung! Sie ist schon da! 🎉", ...characters[0].lines];
@@ -1977,6 +1993,7 @@ export default function Calendar3D({
           if (s >= end) {
             twistState = "done";
             writeFlag(twistKey);
+            setGemTotal(knownGemTotal());
             sideSeen = true;
             setShowSideHint(false);
             elf.hop(time);
@@ -2225,7 +2242,7 @@ export default function Calendar3D({
   }, [doors, today, clock, returnDate, surpriseDate, debugGem]);
 
   return (
-    <div ref={skyRef} className="fixed inset-0 z-0">
+    <div ref={skyRef} className="fixed inset-0 z-0 select-none [-webkit-touch-callout:none]">
       <div ref={hostRef} className="absolute inset-0" />
       <div
         ref={toastRef}
@@ -2269,7 +2286,7 @@ export default function Calendar3D({
           }
           className="absolute right-4 top-[calc(env(safe-area-inset-top)+2.6rem)] z-20 rounded-full bg-black/25 px-3 py-1.5 text-sm font-bold text-[#ffe9a8] backdrop-blur"
         >
-          ✨ {gemCount}/{GEM_TOTAL}
+          ✨ {gemCount}/{gemTotal}
         </button>
       )}
       {gemInfo && (
