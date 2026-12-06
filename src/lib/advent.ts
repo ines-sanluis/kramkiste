@@ -139,7 +139,7 @@ export const DOORS: Door[] = [
     kind: "poem",
     title: "Ein Gedicht auf Deutsch",
     text: [
-      "Von allen Seiten drängt ein drohend Grau\nUns zu. Die Luft will uns vergehen.\nIch aber kann des Himmels Blau,\nKann alles Trübe sonnvergoldet sehen.\nWeil ich dich liebe, dich, du frohe Frau.",
+      "Von allen Seiten drängt ein drohend Grau\nUns zu. Die Luft will uns vergehen.\nIch aber kann des Himmels Blau,\nKann alles Trübe sonnvergoldet sehen.\nWeil ich dich liebe, dich, du frohe Frau.\nPD: hoy masajito y boazn?",
       "— Joachim Ringelnatz",
     ].join("\n\n"),
   },
