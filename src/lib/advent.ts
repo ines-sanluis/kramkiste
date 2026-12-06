@@ -130,7 +130,7 @@ export const DOORS: Door[] = [
     title: "Heute: Sauna",
     text: [
       "Para luchar contra este frío, hoy toca saunaaa!! 🧖‍♀️",
-      "La verdad es que aún no he decidido exactamente a dónde ir, pero dime a qué hora puedes y lo organizo rápidamente ;) 19:30h?",
+      "A extender un poquito más tu finde wellness! Dime a qué hora puedes y nos vemos? :)",
       "PD: el viernes por la tarde no hagas planes…",
     ].join("\n\n"),
   },
