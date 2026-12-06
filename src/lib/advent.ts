@@ -131,7 +131,7 @@ export const DOORS: Door[] = [
     text: [
       "Para luchar contra este frío, hoy toca saunaaa!! 🧖‍♀️",
       "La verdad es que aún no he decidido exactamente a dónde ir, pero dime a qué hora puedes y lo organizo rápidamente ;) 19:30h?",
-      "PD: el viernes por la tarde no hagas planes… 🎭",
+      "PD: el viernes por la tarde no hagas planes…",
     ].join("\n\n"),
   },
   {
@@ -158,10 +158,10 @@ export const DOORS: Door[] = [
   {
     date: "2026-12-10",
     kind: "note",
-    title: "Morgen: Theater 🎭",
+    title: "Morgen: Theater",
     text: [
-      "¿Te acuerdas de que el viernes no tenías que hacer planes? 😏",
-      "Nos vemos mañana a las 19:30 en el teatro para ver la obra The Truest True Crime 🕵️‍♀️",
+      "¿Te acuerdas de que el viernes no tenías que hacer planes?",
+      "Nos vemos mañana a las 19:30 en el teatro para ver la obra The Truest True Crime",
     ].join("\n\n"),
   },
   {
@@ -187,9 +187,9 @@ export const DOORS: Door[] = [
   {
     date: "2026-12-13",
     kind: "activity",
-    title: "Heute: Pho gegen den Kater 🍜",
+    title: "Heute: Pho gegen den Kater",
     text: [
-      "Hoy curamos la resaca como se debe: ¡nos vamos a comer pho! 🍜",
+      "Hoy curamos la resaca como se debe: ¡nos vamos a comer pho!",
       "Tú solo dime a qué hora te despiertas jajaja",
     ].join("\n\n"),
   },
