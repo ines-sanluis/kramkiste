@@ -129,8 +129,7 @@ export const DOORS: Door[] = [
     kind: "activity",
     title: "Heute: Sauna",
     text: [
-      "Para luchar contra este frío, hoy toca saunaaa!! 🧖‍♀️",
-      "A extender un poquito más tu finde wellness! Dime a qué hora puedes y nos vemos? :)",
+      "Para luchar contra este frío, hoy toca saunaaa!! 🧖‍♀️ Dime a qué hora puedes y nos vemos? :)",
       "PD: el viernes por la tarde no hagas planes…",
     ].join("\n\n"),
   },
@@ -139,8 +138,9 @@ export const DOORS: Door[] = [
     kind: "poem",
     title: "Ein Gedicht auf Deutsch",
     text: [
-      "Von allen Seiten drängt ein drohend Grau\nUns zu. Die Luft will uns vergehen.\nIch aber kann des Himmels Blau,\nKann alles Trübe sonnvergoldet sehen.\nWeil ich dich liebe, dich, du frohe Frau.\nPD: hoy masajito y boazn?",
+      "Von allen Seiten drängt ein drohend Grau\nUns zu. Die Luft will uns vergehen.\nIch aber kann des Himmels Blau,\nKann alles Trübe sonnvergoldet sehen.\nWeil ich dich liebe, dich, du frohe Frau.",
       "— Joachim Ringelnatz",
+      "PD: hoy masajito y boazn?"
     ].join("\n\n"),
   },
   {
