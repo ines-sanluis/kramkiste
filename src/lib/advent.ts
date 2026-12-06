@@ -131,6 +131,7 @@ export const DOORS: Door[] = [
     text: [
       "Para luchar contra este frío, hoy toca saunaaa!! 🧖‍♀️",
       "La verdad es que aún no he decidido exactamente a dónde ir, pero dime a qué hora puedes y lo organizo rápidamente ;) 19:30h?",
+      "PD: el viernes por la tarde no hagas planes… 🎭",
     ].join("\n\n"),
   },
   {
@@ -156,11 +157,11 @@ export const DOORS: Door[] = [
   },
   {
     date: "2026-12-10",
-    kind: "activity",
-    title: "Heute: Weihnachtsmarkt",
+    kind: "note",
+    title: "Morgen: Theater 🎭",
     text: [
-      "¿Me acompañas hoy a un mercadillo? 🎄",
-      "Glühwein, de noche, con foto!! Que si no no cuenta :)",
+      "¿Te acuerdas de que el viernes no tenías que hacer planes? 😏",
+      "Nos vemos mañana a las 19:30 en el teatro para ver la obra The Truest True Crime 🕵️‍♀️",
     ].join("\n\n"),
   },
   {
@@ -185,14 +186,12 @@ export const DOORS: Door[] = [
   },
   {
     date: "2026-12-13",
-    kind: "recipe",
-    title: "Heute kochen wir… oder?",
+    kind: "activity",
+    title: "Heute: Pho gegen den Kater 🍜",
     text: [
-      "Depende de la resaca que tengas jajaja, así que hoy tú eliges el plan:",
-      "🍪 Hacemos galletas de Navidad (prometo no estresarme en la cocina)\n👩🏻‍🍳 Cocinamos algo rico juntas\n🥡 Pedimos comida y nos acurrucamos en el sofá\n🍷 Salimos a cenar",
-      "Te apetece? :)",
+      "Hoy curamos la resaca como se debe: ¡nos vamos a comer pho! 🍜",
+      "Tú solo dime a qué hora te despiertas jajaja",
     ].join("\n\n"),
-    link: { href: "https://www.hola.com/cocina/noticiaslibros/galeria/20201204180314/galletas-de-navidad/1", label: "Ideas de galletas" },
   },
   {
     date: "2026-12-14",
