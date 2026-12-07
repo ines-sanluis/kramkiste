@@ -64,9 +64,18 @@ class SoundEngine {
     }
   }
 
-  /** Call from a tap. Creates the audio graph the first time. */
+  /**
+   * Call from a tap. Creates the audio graph the first time, and wakes it up
+   * again later: iPhones suspend or "interrupt" it when the screen locks or
+   * the app goes to the background, and only let it resume inside a tap.
+   */
   unlock() {
     if (typeof window === "undefined") return;
+    if (this.ctx && this.ctx.state === "closed") {
+      // gone for good: start over with a fresh one
+      this.stopMusic();
+      this.ctx = null;
+    }
     if (!this.ctx) {
       const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AC) return;
@@ -79,7 +88,22 @@ class SoundEngine {
       });
     }
     if (this.enabled) {
-      void this.ctx.resume();
+      const ctx = this.ctx;
+      if (ctx.state !== "running") {
+        // iOS: playing something (even silence) inside the tap is what really unlocks it
+        try {
+          const src = ctx.createBufferSource();
+          src.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+          src.connect(ctx.destination);
+          src.start(0);
+        } catch {
+          // not needed elsewhere
+        }
+        void ctx.resume().then(() => {
+          // the clock may have jumped while it was asleep: don't play a backlog of notes
+          if (this.nextNoteTime < ctx.currentTime) this.nextNoteTime = ctx.currentTime + 0.3;
+        });
+      }
       this.startMusic();
     }
   }
