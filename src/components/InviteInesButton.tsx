@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 
 export function InviteInesButton({
   message,
@@ -15,28 +15,34 @@ export function InviteInesButton({
   /** Playful variant with 💌 and a hover shine (used by /einladen). */
   fancy?: boolean;
 }) {
+  const [copied, setCopied] = useState(false);
+
   const onClick = useCallback(async () => {
     if (navigator.share) {
       try {
-        await navigator.share({
-          title: shareTitle,
-          text: message,
-        });
+        await navigator.share({ title: shareTitle, text: message });
       } catch {
         // user cancelled or share failed; do nothing
       }
       return;
     }
 
-    // Fallback: show the text so it can be selected / shared manually
-    // eslint-disable-next-line no-alert
-    alert(message);
+    // No share sheet (e.g. desktop): copy the text instead.
+    try {
+      await navigator.clipboard.writeText(message);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      alert(message);
+    }
   }, [message, shareTitle]);
+
+  const label = copied ? "Kopiert ✓" : "Inés einladen";
 
   if (!fancy) {
     return (
       <button type="button" onClick={onClick} className={className}>
-        Inés einladen
+        {label}
       </button>
     );
   }
@@ -48,8 +54,8 @@ export function InviteInesButton({
       className={`${className} relative overflow-hidden group active:scale-95 transition-transform duration-150`}
     >
       <span className="relative z-10 flex items-center justify-center gap-2">
-        <span>Inés einladen</span>
-        <span className="text-xl group-hover:animate-bounce">💌</span>
+        <span>{label}</span>
+        {!copied && <span className="text-xl group-hover:animate-bounce">💌</span>}
       </span>
       <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
     </button>
