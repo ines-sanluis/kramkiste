@@ -22,7 +22,7 @@ const ACTIVITIES: Activity[] = [
   { label: "ficken", emoji: "🔥", phrase: "mit mir ficken" },
   { label: "auf eine Demo gehen", emoji: "✊", phrase: "mit mir auf eine Demo gehen" },
   { label: "Krokusse anschauen", emoji: "🌷", phrase: "mit mir Krokusse anschauen" },
-  { label: "Sonnenuntergang", emoji: "🌅", phrase: "mit mir den Sonnenuntergang anschauen" },
+  { label: "Sonnen\u00ADuntergang", emoji: "🌅", phrase: "mit mir den Sonnenuntergang anschauen" },
   { label: "ausschlafen", emoji: "😴", phrase: "mit mir ausschlafen" },
 ];
 
@@ -155,7 +155,7 @@ export default function EinladenPage() {
             <button
               type="button"
               onClick={pickRandom}
-              className="rounded-full px-2 py-1 text-sm text-rose-600 hover:bg-rose-50"
+              className="shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-sm text-rose-600 hover:bg-rose-50"
             >
               🎲 Zufall
             </button>
@@ -170,7 +170,7 @@ export default function EinladenPage() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setSelected(a.label)}
-                  className={`flex items-center gap-2 rounded-xl border-2 p-2.5 text-left text-sm transition-all duration-200 ${
+                  className={`flex min-w-0 items-center gap-2 rounded-xl border-2 p-2.5 text-left text-sm transition-all duration-200 ${
                     active
                       ? "border-rose-400 bg-gradient-to-r from-rose-50 to-violet-50 text-rose-800 shadow-md"
                       : "border-slate-200 text-slate-700 hover:border-rose-300 hover:bg-rose-50"
@@ -179,7 +179,7 @@ export default function EinladenPage() {
                   <span className="text-lg" aria-hidden>
                     {a.emoji}
                   </span>
-                  <span>{a.label}</span>
+                  <span className="min-w-0 break-words hyphens-auto leading-snug">{a.label}</span>
                 </button>
               );
             })}

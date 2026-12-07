@@ -22,6 +22,16 @@ Current sites:
 The home grid (`src/app/page.tsx`) and the bottom tab bar (`src/components/BottomTabBar.tsx`)
 are both generated from that registry, so no other wiring is needed.
 
+### Home-screen app & icons
+
+Kramkiste can be added to the iPhone home screen (Safari → Teilen → „Zum Home-Bildschirm“);
+the ⓘ button on the home page explains the steps and hides itself once it runs as an app.
+
+- `src/app/manifest.ts` — web app manifest (`/manifest.webmanifest`)
+- `assets/kramkiste-icon.svg` — source of the app icon
+- `public/apple-touch-icon.png` (180), `public/icons/` (192, 512, maskable) — rendered from it
+- `public/favicon.ico` (16–256) and `public/icon.svg` — tighter crop for browser tabs
+
 ### Setup
 
 1. Create your env file:
