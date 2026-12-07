@@ -21,6 +21,8 @@ export type SiteEntry = {
   icon: ReactNode;
   /** Tailwind classes for the card's accent (background + text). */
   accent: string;
+  /** Only show as a card on the home screen, not in the bottom tab bar. */
+  hideFromTabBar?: boolean;
   /** If the website is external */
   external?: boolean;
   /** Hidden until this day (Munich time, "YYYY-MM-DD"). */
@@ -57,6 +59,7 @@ export const SITES: SiteEntry[] = [
     href: "/einladen",
     icon: <span className="text-2xl">💌</span>,
     accent: "bg-gradient-to-br from-[#f9a8d4] to-[#a78bfa] text-white",
+    hideFromTabBar: true,
   },
   {
     id: "bars",

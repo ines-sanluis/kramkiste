@@ -16,7 +16,7 @@ type Tab = {
 
 const TABS: Tab[] = [
   { href: "/", label: "Kramkiste", icon: <span className="text-xl">📦</span> },
-  ...SITES.filter((s) => !s.external).map((site) => ({
+  ...SITES.filter((s) => !s.external && !s.hideFromTabBar).map((site) => ({
     href: site.href,
     label: site.title,
     icon: site.icon,
