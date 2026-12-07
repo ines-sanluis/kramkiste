@@ -65,47 +65,79 @@ class SoundEngine {
   }
 
   /**
-   * Call from a tap. Creates the audio graph the first time, and wakes it up
-   * again later: iPhones suspend or "interrupt" it when the screen locks or
-   * the app goes to the background, and only let it resume inside a tap.
+   * Call from a tap. Creates the audio graph (again) and wakes it up.
+   *
+   * iPhone quirks this works around:
+   *  - Web Audio is muted by the ring/silent switch unless the page says it
+   *    plays music (audioSession "playback").
+   *  - After the screen locks or the app goes to the background, the audio
+   *    context can come back "running" but silent, so we throw it away when
+   *    the page is hidden and build a fresh one on return.
+   *  - Sound may only start inside a real tap (touchend / click).
    */
   unlock() {
     if (typeof window === "undefined") return;
-    if (this.ctx && this.ctx.state === "closed") {
-      // gone for good: start over with a fresh one
-      this.stopMusic();
-      this.ctx = null;
-    }
+    this.watchVisibility();
+    if (!this.enabled) return;
+    if (this.ctx && this.ctx.state === "closed") this.ctx = null;
     if (!this.ctx) {
       const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AC) return;
+      // play even when the iPhone is on silent (Safari 17+; ignored elsewhere)
+      try {
+        const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+        if (session) session.type = "playback";
+      } catch {
+        // not supported
+      }
       this.ctx = new AC();
       this.build();
-      document.addEventListener("visibilitychange", () => {
-        if (!this.ctx) return;
-        if (document.hidden) void this.ctx.suspend();
-        else if (this.enabled) void this.ctx.resume();
+      this.nextNoteTime = 0;
+      this.noteIndex = 0;
+      this.barIndex = 0;
+      this.beatInBar = 0;
+    }
+    const ctx = this.ctx;
+    if (ctx.state !== "running") {
+      // iOS: playing something (even silence) inside the tap is what really unlocks it
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch {
+        // not needed elsewhere
+      }
+      void ctx.resume().catch(() => {
+        // not allowed yet: the next tap tries again
       });
     }
-    if (this.enabled) {
-      const ctx = this.ctx;
-      if (ctx.state !== "running") {
-        // iOS: playing something (even silence) inside the tap is what really unlocks it
-        try {
-          const src = ctx.createBufferSource();
-          src.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
-          src.connect(ctx.destination);
-          src.start(0);
-        } catch {
-          // not needed elsewhere
-        }
-        void ctx.resume().then(() => {
-          // the clock may have jumped while it was asleep: don't play a backlog of notes
-          if (this.nextNoteTime < ctx.currentTime) this.nextNoteTime = ctx.currentTime + 0.3;
-        });
+    this.startMusic();
+  }
+
+  private watchingVisibility = false;
+
+  private watchVisibility() {
+    if (this.watchingVisibility) return;
+    this.watchingVisibility = true;
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        this.sleep();
+      } else if (this.enabled) {
+        // desktop browsers allow this right away; iPhones wait for the next tap
+        this.unlock();
       }
-      this.startMusic();
-    }
+    });
+    // iOS also fires these when coming back to a home-screen app
+    window.addEventListener("pagehide", () => this.sleep());
+  }
+
+  /** Drop the audio context completely; unlock() builds a new one. */
+  private sleep() {
+    this.stopMusic();
+    const ctx = this.ctx;
+    this.ctx = null;
+    if (ctx && ctx.state !== "closed") void ctx.close().catch(() => {});
   }
 
   setEnabled(on: boolean) {
@@ -115,15 +147,8 @@ class SoundEngine {
     } catch {
       // not remembered, fine
     }
-    if (!this.ctx) {
-      if (on) this.unlock();
-    } else if (on) {
-      void this.ctx.resume();
-      this.startMusic();
-    } else {
-      this.stopMusic();
-      void this.ctx.suspend();
-    }
+    if (on) this.unlock();
+    else this.sleep();
     this.listeners.forEach((l) => l());
   }
 
@@ -170,7 +195,7 @@ class SoundEngine {
   // ── music box ────────────────────────────────────────────────────────
   private startMusic() {
     if (!this.ctx || this.musicTimer !== null) return;
-    this.nextNoteTime = this.ctx.currentTime + 0.3;
+    this.nextNoteTime = Math.max(this.nextNoteTime, this.ctx.currentTime + 0.3);
     // schedule a little ahead, every 150 ms (keeps time even if a frame drops)
     this.musicTimer = window.setInterval(() => this.scheduleMusic(), 150);
   }
@@ -181,7 +206,10 @@ class SoundEngine {
   }
 
   private scheduleMusic() {
-    const ctx = this.ctx!;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== "running") return;
+    // the clock may have jumped while it was asleep: don't play a backlog of notes
+    if (this.nextNoteTime < ctx.currentTime) this.nextNoteTime = ctx.currentTime + 0.1;
     while (this.nextNoteTime < ctx.currentTime + 0.6) {
       const [note, beats] = MELODY[this.noteIndex];
       const t = this.nextNoteTime;
