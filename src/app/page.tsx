@@ -3,6 +3,7 @@ import { connection } from "next/server";
 
 import { isSiteVisible, SITES } from "@/lib/sites";
 import { todayInMunich } from "@/lib/munichDate";
+import { InstallInfo } from "@/components/InstallInfo";
 
 export default async function Home() {
   await connection(); // render per request so date-locked sites appear on their day
@@ -11,10 +12,13 @@ export default async function Home() {
     <div className="min-h-screen-dvh bg-gradient-to-b from-[#fdf8ea] to-[#f4e6c6] text-[#5b4a36]">
       <main className="mx-auto flex w-full max-w-md flex-col gap-7 px-5 pb-24 pt-12">
         <header className="flex flex-col gap-1">
-          <h1 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight">
-            <span aria-hidden>📦</span>
-            Kramkiste
-          </h1>
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight">
+              <span aria-hidden>📦</span>
+              Kramkiste
+            </h1>
+            <InstallInfo />
+          </div>
           <p className="text-sm text-[#9a8767]">
             Allerlei kleine Sachen, mit Liebe für dich gemacht. Wühl dich durch.
           </p>
