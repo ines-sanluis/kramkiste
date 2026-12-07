@@ -11,6 +11,8 @@ Current sites:
   hour) for a specific balcony in Munich. Data source:
   [Sunsethue API docs](https://documenter.getpostman.com/view/39964523/2sAYBUDY4W).
 - **Minox 35 GT** (`/minox`) — a small manual for using the camera (scaffold; content TBD).
+- **Inés einladen** (`/einladen`) — build a (very formal) invitation for Inés and share it
+  via the native share sheet. Moved here from the old `ines-einladen` repo.
 
 ### Adding a new site
 

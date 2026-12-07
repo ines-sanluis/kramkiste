@@ -51,6 +51,14 @@ export const SITES: SiteEntry[] = [
     accent: "bg-gradient-to-br from-[#a87c4f] to-[#6f4e2e] text-white",
   },
   {
+    id: "einladen",
+    title: "Inés einladen",
+    blurb: "Lad mich zu was Schönem ein – mit Datum, Uhrzeit und allem Drum und Dran.",
+    href: "/einladen",
+    icon: <span className="text-2xl">💌</span>,
+    accent: "bg-gradient-to-br from-[#f9a8d4] to-[#a78bfa] text-white",
+  },
+  {
     id: "bars",
     title: "100 Boazn",
     blurb: "Bars zum gemeinsamen Entdecken und Abhaken.",
