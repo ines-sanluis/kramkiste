@@ -1663,6 +1663,11 @@ export default function Calendar3D({
         velocity = 0;
       }
     };
+    // iPhones only let sound start (or come back after the screen was locked)
+    // in a "real" tap, which for them is touchend / click, not pointerdown
+    const wakeSound = () => sound.unlock();
+    document.addEventListener("touchend", wakeSound, { capture: true, passive: true });
+    document.addEventListener("click", wakeSound, { capture: true, passive: true });
     canvas.addEventListener("pointerdown", onDown);
     canvas.addEventListener("pointermove", onMove);
     canvas.addEventListener("pointerup", onUp);
@@ -2220,6 +2225,8 @@ export default function Calendar3D({
       cancelAnimationFrame(raf);
       ro.disconnect();
       canvas.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("touchend", wakeSound, { capture: true });
+      document.removeEventListener("click", wakeSound, { capture: true });
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerup", onUp);
       canvas.removeEventListener("pointercancel", onCancel);
