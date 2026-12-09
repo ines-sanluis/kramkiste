@@ -189,15 +189,13 @@ export function AdventCalendar({
     // Colours for the door leaf, its panels and the number.
     let leaf: string;
     let panel: string;
-    if (!door.unlocked) {
-      leaf = isBonus ? "bg-[#2f4f3d] text-[#f2c14e]/45" : "bg-[#2f4f3d] text-white/40";
-      panel = "bg-[#294536]";
-    } else if (isBonus) {
+    // Open-able or not, every door looks the same, so today's isn't given away.
+    if (isBonus) {
       leaf = "bg-gradient-to-br from-[#f7d77b] to-[#d9a21f] text-[#4a3408]";
       panel = "bg-[#e7bb48]/60";
     } else {
-      leaf = "bg-gradient-to-br from-[#fdf6e6] to-[#e9d6ae] text-[#8c2f2a]";
-      panel = "bg-[#efe1c2]";
+      leaf = "bg-[#2f4f3d] text-white/40";
+      panel = "bg-[#294536]";
     }
 
     return (
@@ -211,8 +209,8 @@ export function AdventCalendar({
               : `Türchen ${door.name}, noch verschlossen`
           }
           className={`${styles.frame} relative block aspect-[3/4] w-full rounded-b-md rounded-t-[22px] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f2c14e] active:scale-95 ${
-            door.isToday && !isOpened ? styles.glow : ""
-          } ${shaking ? styles.shake : ""}`}
+            shaking ? styles.shake : ""
+          }`}
         >
           {/* What's behind the door */}
           <span

@@ -186,18 +186,16 @@ function doorFrontTexture(view: DoorView, anisotropy: number) {
   let bg: [string, string];
   let panel: string;
   let number: string;
-  if (!view.unlocked) {
-    bg = ["#36584a", "#2b4a39"];
-    panel = "#284535";
-    number = view.bonus ? "rgba(242,193,78,0.55)" : "rgba(255,255,255,0.45)";
-  } else if (view.bonus) {
+  // Open-able or not, every door looks the same (green; the extra doors gold),
+  // so nothing gives away which one is today's: she has to find it.
+  if (view.bonus) {
     bg = ["#f7d77b", "#d9a21f"];
     panel = "rgba(231,187,72,0.75)";
-    number = view.isToday ? "#b02a22" : "#4a3408";
+    number = "#4a3408";
   } else {
-    bg = ["#fdf6e6", "#e9d6ae"];
-    panel = "#efe1c2";
-    number = view.isToday ? "#c0302a" : "#8a6a48"; // today's number in red, so it stands out
+    bg = ["#36584a", "#2b4a39"];
+    panel = "#284535";
+    number = "rgba(255,255,255,0.45)";
   }
 
   const g = ctx.createLinearGradient(0, 0, W, H);
@@ -764,11 +762,7 @@ export default function Calendar3D({
           emissiveIntensity: 0,
         }),
       );
-      const edgeColor = !view.unlocked
-        ? COLORS.doorEdgeLocked
-        : view.bonus
-          ? COLORS.doorEdgeBonus
-          : COLORS.doorEdge;
+      const edgeColor = view.bonus ? COLORS.doorEdgeBonus : COLORS.doorEdgeLocked;
       const edgeMat = track(new THREE.MeshStandardMaterial({ color: edgeColor, roughness: 0.8 }));
       // box faces: +x, -x, +y, -y, +z (front), -z (back)
       const door = new THREE.Mesh(doorGeo, [edgeMat, edgeMat, edgeMat, edgeMat, frontMat, backMat]);
@@ -1395,14 +1389,22 @@ export default function Calendar3D({
         (gemBox.min.z + gemBox.max.z) / 2,
       );
       const flashEl = flashRef.current;
+      let emojisShown = false;
+      // a bubble that was already up (from an earlier tap) would cover them too
+      setElfLine(null);
       const ctx: SecretCtx = {
         top,
         point: hit.point.clone(),
         daysLeft,
         partyOn: isGala,
         say: (text) => {
-          bubbleAnchor = owner ? (out) => owner.headTop(out) : (out) => out.copy(top);
-          setElfLine(text);
+          const show = () => {
+            bubbleAnchor = owner ? (out) => owner.headTop(out) : (out) => out.copy(top);
+            setElfLine(text);
+          };
+          // the speech bubble would cover the emojis floating up: let them go first
+          if (emojisShown) later(1500, show);
+          else show();
         },
         hop: () => owner?.hop(time),
         wiggle: (ms = 800) => {
@@ -1410,7 +1412,10 @@ export default function Calendar3D({
         },
         sparkles: (at, k = 1) => sparkles.burst(at, k),
         confetti: (at, k = 0.6) => confetti.burst(at, new THREE.Vector3(0.8, 0.3, 0.8), k),
-        emojis: (list, at, o) => emojiFx.burst(list, at, o),
+        emojis: (list, at, o) => {
+          emojisShown = true;
+          emojiFx.burst(list, at, o);
+        },
         runAcross: (e) => emojiFx.run(e, new THREE.Vector3(-6.5, 0.6, 3.8), new THREE.Vector3(6.5, 0.6, 3.8)),
         sound: (n) => sound.play(n),
         smoke: () => smoke.puff(time),
@@ -1454,7 +1459,7 @@ export default function Calendar3D({
         }
         setGemCount(found.size);
         setGemToday(true);
-        setGemInfo("✨ Geheimnis des Tages gefunden!");
+        // no extra message: the character's own bubble and the counter say it
         navigator.vibrate?.(40);
       }
       return true;
@@ -2083,10 +2088,6 @@ export default function Calendar3D({
           if (d.giftStart < 0) d.giftStart = now / 1000;
           animateGift(d, now / 1000 - d.giftStart, now / 1000);
         }
-        d.frontMat.emissiveIntensity =
-          d.view.isToday && !opened.has(d.view.date)
-            ? 0.18 + (reducedMotion ? 0 : 0.14 * Math.sin(now / 280))
-            : 0;
       }
 
       // the house lights up as she opens doors; new lights come on once the
