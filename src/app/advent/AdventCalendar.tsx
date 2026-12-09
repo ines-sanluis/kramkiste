@@ -211,8 +211,8 @@ export function AdventCalendar({
               : `Türchen ${door.name}, noch verschlossen`
           }
           className={`${styles.frame} relative block aspect-[3/4] w-full rounded-b-md rounded-t-[22px] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f2c14e] active:scale-95 ${
-            door.isToday && !isOpened ? styles.glow : ""
-          } ${shaking ? styles.shake : ""}`}
+            shaking ? styles.shake : ""
+          }`}
         >
           {/* What's behind the door */}
           <span

@@ -193,11 +193,11 @@ function doorFrontTexture(view: DoorView, anisotropy: number) {
   } else if (view.bonus) {
     bg = ["#f7d77b", "#d9a21f"];
     panel = "rgba(231,187,72,0.75)";
-    number = view.isToday ? "#b02a22" : "#4a3408";
+    number = "#4a3408";
   } else {
     bg = ["#fdf6e6", "#e9d6ae"];
     panel = "#efe1c2";
-    number = view.isToday ? "#c0302a" : "#8a6a48"; // today's number in red, so it stands out
+    number = "#8a6a48"; // today's door looks like the others: she has to find it
   }
 
   const g = ctx.createLinearGradient(0, 0, W, H);
@@ -1454,7 +1454,7 @@ export default function Calendar3D({
         }
         setGemCount(found.size);
         setGemToday(true);
-        setGemInfo("✨ Geheimnis des Tages gefunden!");
+        // no extra message: the character's own bubble and the counter say it
         navigator.vibrate?.(40);
       }
       return true;
@@ -2083,10 +2083,6 @@ export default function Calendar3D({
           if (d.giftStart < 0) d.giftStart = now / 1000;
           animateGift(d, now / 1000 - d.giftStart, now / 1000);
         }
-        d.frontMat.emissiveIntensity =
-          d.view.isToday && !opened.has(d.view.date)
-            ? 0.18 + (reducedMotion ? 0 : 0.14 * Math.sin(now / 280))
-            : 0;
       }
 
       // the house lights up as she opens doors; new lights come on once the
