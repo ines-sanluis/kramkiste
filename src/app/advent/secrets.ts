@@ -240,7 +240,7 @@ export const SECRETS: Record<string, Secret> = {
   "2027-01-07": { target: "sign", mode: "tap", hint: "Tap the countdown sign (on the side of the house)",
     run: (c) => { c.runAcross("✈️"); c.wiggle(700); c.sound("whoosh"); c.say("Gleich bin ich da… ✈️"); } },
   "2027-01-08": { target: "elf", mode: "hold", hint: "Hold the elf",
-    run: (c) => { c.emojis(["🤫", "🎉"], c.top, { count: 8 }); c.hop(); c.say("Psst… ich sag nix. Aber schau mal bei den letzten Türchen 🤫"); } },
+    run: (c) => { c.emojis(["🎉", "❤️", "🧳"], c.top, { count: 10 }); c.hop(); c.say("Sie ist wieder da! 🎉"); } },
 };
 
 export const GEM_TOTAL = Object.keys(SECRETS).length;

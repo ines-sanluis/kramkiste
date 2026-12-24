@@ -59,10 +59,14 @@ export type Door = {
 export const ADVENT_START = "2026-12-01";
 
 /** The day she THINKS you're back: the countdown and the last door point here. */
-export const RETURN_DATE = "2027-01-10";
+export const RETURN_DATE = "2027-01-08";
 
-/** The day you're really back (surprise!). The doors after it are fake. */
-export const SURPRISE_RETURN = "2027-01-08";
+/**
+ * The day you're really back. It's the same as RETURN_DATE now that she knows,
+ * so there are no fake doors (the house supports them: mark a door `fake: true`
+ * after this date and it vanishes once this day's door is opened).
+ */
+export const SURPRISE_RETURN = RETURN_DATE;
 
 export const DOORS: Door[] = [
   {
@@ -411,24 +415,12 @@ export const DOORS: Door[] = [
   {
     date: "2027-01-08",
     kind: "letter",
-    title: "Überraschung!",
+    title: "Ich bin wieder da!",
     text: [
-      "¡¡SORPRESA!! Ya estoy en Múnich 🎉",
-      "Las puertas del 9 y del 10 eran de mentira, solo estaban ahí para despistarte jaja. Cierra esto y escríbeme cuando lo veas!!",
+      "¡¡Ya estoy en Múnich!! 🎉",
+      "Cierra esto y escríbeme cuando lo veas!!",
     ].join("\n\n"),
     image: "/advent/foto-59ce5f.jpg",
     imageAlt: "",
-  },
-  {
-    date: "2027-01-09",
-    kind: "note",
-    title: "…",
-    fake: true,
-  },
-  {
-    date: "2027-01-10",
-    kind: "note",
-    title: "…",
-    fake: true,
   },
 ];
