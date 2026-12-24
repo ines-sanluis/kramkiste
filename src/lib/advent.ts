@@ -58,7 +58,7 @@ export type Door = {
 /** The hub card and the calendar appear on this day. */
 export const ADVENT_START = "2026-12-01";
 
-/** The day she THINKS you're back: the countdown and the last door point here. */
+/** The day you're back: the countdown sign counts to it. The last door is the day before. */
 export const RETURN_DATE = "2027-01-08";
 
 /**
@@ -286,7 +286,7 @@ export const DOORS: Door[] = [
       "Feliz Nochebuena, mi amor!!",
       "Parece ser que este año te has portado muy bien y el Christkind te ha traído un regalito...",
       "Tu calendario de adviento es un poco especial y no se acaba hoy. Como todavía estoy lejos y no quiero que cuentes los días tú sola, mañana habrá otra puerta, y pasado otra... y así cada día hasta que vuelva!!",
-      "Espero que te guste :) Te manado mil abrazos y mil besos, te quiero!!",
+      "Espero que te guste :) Te mando mil abrazos y mil besos, te quiero!!",
     ].join("\n\n"),
   },
   // ── Bonus doors until I'm back (hidden until the 24th) ──
@@ -405,20 +405,11 @@ export const DOORS: Door[] = [
   },
   {
     date: "2027-01-07",
-    kind: "note",
-    title: "Fast geschafft",
-    text: [
-      "Ya casi, mi amor <3",
-      "¡Hoy ya estoy de viajeeee!",
-    ].join("\n\n"),
-  },
-  {
-    date: "2027-01-08",
     kind: "letter",
-    title: "Ich bin wieder da!",
+    title: "Morgen sehen wir uns",
     text: [
-      "¡¡Ya estoy en Múnich!! 🎉",
-      "Cierra esto y escríbeme cuando lo veas!!",
+      "¡Hoy ya estoy de viajeeee!",
+      "Mañana nos vemos <3",
     ].join("\n\n"),
     image: "/advent/foto-59ce5f.jpg",
     imageAlt: "",

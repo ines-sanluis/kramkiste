@@ -25,12 +25,30 @@ const CHRISTMAS_EVE = "2026-12-24";
 
 /**
  * Fixed, scrambled order for doors 1–24, like a real advent calendar.
- * Bonus doors (after the 24th) are added at the end, in date order,
- * numbered 25, 26, … by how many days after Dec 1 they open.
+ * Bonus doors (after the 24th) are added at the end, scrambled too (always
+ * the same way, see `scrambled`).
  */
 const LAYOUT = [
   7, 15, 2, 21, 11, 4, 18, 1, 23, 9, 13, 6, 20, 3, 16, 24, 10, 5, 22, 14, 8, 19, 12, 17,
 ];
+
+/** The same shuffle every time (seeded), so the doors don't move from day to day. */
+function scrambled<T>(items: T[], seed = 24): T[] {
+  const out = [...items];
+  let x = seed;
+  const rand = () => {
+    // mulberry32
+    x = (x + 0x6d2b79f5) | 0;
+    let t = Math.imul(x ^ (x >>> 15), 1 | x);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -73,7 +91,8 @@ function warnAboutGaps() {
   if (process.env.NODE_ENV === "production") return;
   const have = new Set(DOORS.map((d) => d.date));
   const missing: string[] = [];
-  const total = daysBetween(ADVENT_START, RETURN_DATE);
+  // one door a day up to the day before you're back
+  const total = daysBetween(ADVENT_START, RETURN_DATE) - 1;
   for (let i = 0; i <= total; i++) {
     const d = new Date(Date.UTC(+ADVENT_START.slice(0, 4), +ADVENT_START.slice(5, 7) - 1, +ADVENT_START.slice(8, 10) + i));
     const iso = d.toISOString().slice(0, 10);
@@ -144,11 +163,12 @@ export default async function AdventPage({ searchParams }: { searchParams: Searc
   // The bonus doors don't exist until the 24th, then join the same grid.
   const bonus =
     today >= CHRISTMAS_EVE
-      ? DOORS.filter((d) => d.date > CHRISTMAS_EVE)
-          // the fake doors are gone for good once the surprise day is over
-          .filter((d) => !(d.fake && today > SURPRISE_RETURN))
-          .sort((a, b) => a.date.localeCompare(b.date))
-          .map(toView)
+      ? scrambled(
+          DOORS.filter((d) => d.date > CHRISTMAS_EVE)
+            // the fake doors are gone for good once the surprise day is over
+            .filter((d) => !(d.fake && today > SURPRISE_RETURN))
+            .sort((a, b) => a.date.localeCompare(b.date)),
+        ).map(toView)
       : [];
   const doors = [...main, ...bonus];
 
