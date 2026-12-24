@@ -1689,6 +1689,8 @@ export default function Calendar3D({
     let wasToasting = false;
 
     /** Pin an HTML label to a 3D point. `anchor` = "center" or "left" of the label. */
+    /** The page title and subtitle take the top of the screen. */
+    const BUBBLE_MIN_TOP = 118;
     const place = (el: HTMLElement | null, world: THREE.Vector3 | null, anchor: "center" | "left" = "center") => {
       if (!el) return;
       if (!world) {
@@ -1702,7 +1704,11 @@ export default function Calendar3D({
       el.style.transform =
         anchor === "center"
           ? `translate(${x}px, ${y}px) translate(-50%, -100%)`
-          : `translate(${Math.max(8, Math.min(x - 14, rect.width - el.offsetWidth - 8))}px, ${y}px) translate(0, -100%)`;
+          : // keep speech bubbles below the title (the Christkind floats right under it)
+            `translate(${Math.max(8, Math.min(x - 14, rect.width - el.offsetWidth - 8))}px, ${Math.max(
+              y,
+              BUBBLE_MIN_TOP + el.offsetHeight,
+            )}px) translate(0, -100%)`;
       el.style.opacity = "";
     };
 
